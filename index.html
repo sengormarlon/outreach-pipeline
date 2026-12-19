@@ -195,6 +195,7 @@ tr:hover td{background:var(--accent-light)}
       </button>
     </nav>
     <div class="sidebar-footer">
+      <div id="serverStatus" style="font-size:11px;margin-bottom:8px;padding:5px 8px;border-radius:var(--radius-sm);display:none"></div>
       <div class="account-list" id="sidebarAccounts"></div>
     </div>
   </aside>
@@ -802,10 +803,13 @@ window.openEmailPreview=function(idx){
       IONOS Webmail
     </button>
     ${isSpecial?`<button class="btn btn-primary" onclick="confirmSend(${idx})">Zur manuellen Pr\u00fcfung markieren</button>`
-      :`<button class="btn btn-success" onclick="confirmSend(${idx})">
+      :(serverConnected?`<button class="btn btn-success" data-send-btn onclick="directSend(${idx})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Direkt senden
+      </button>`:`<button class="btn btn-success" onclick="confirmSend(${idx})">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         Senden
-      </button>`}`;
+      </button>`)}`;
   modal.classList.add('open');
 };
 
@@ -986,6 +990,62 @@ document.getElementById('modalClose').addEventListener('click',closeModal);
 document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
 
 renderSidebarAccounts();updateBadge();renderPipeline();
+
+let serverConnected=false;
+let serverConfigured=[];
+(async function checkServer(){
+  try{
+    const base=window.location.origin;
+    if(!base.includes('localhost')&&!base.includes('127.0.0.1'))return;
+    const r=await fetch(base+'/api/status',{signal:AbortSignal.timeout(2000)});
+    const d=await r.json();
+    if(d.ok){
+      serverConnected=true;
+      serverConfigured=d.configured||[];
+      const el=document.getElementById('serverStatus');
+      el.style.display='block';
+      el.style.background='var(--success-bg)';
+      el.style.color='var(--success)';
+      el.innerHTML='● SMTP Server verbunden'+(serverConfigured.length?` (${serverConfigured.length} Accounts)`:'');
+    }
+  }catch(e){}
+})();
+
+window.directSend=async function(idx){
+  const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+  if(!acc)return showToast('Kein Account zugewiesen');
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:fmtDate(dl),launchMonth:getLaunchMonth(),senderName:acc.name};
+  const tmpl=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+  const subject='LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+
+  const el=document.getElementById('emailBodyContent');
+  const html=el?el.innerHTML:'';
+
+  const sendBtn=document.querySelector('[data-send-btn]');
+  if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='Wird gesendet...';}
+
+  try{
+    const r=await fetch('/api/send',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({from:acc.email,to:lead.email,subject,html,text:tmpl,senderName:acc.name})
+    });
+    const d=await r.json();
+    if(d.ok){
+      leads[idx].emailSent=true;leads[idx].status='sent';leads[idx].sentAt=new Date().toISOString();
+      persist();closeModal();
+      showToast(`E-Mail an ${lead.firstName} ${lead.lastName} gesendet ✓ (sichtbar in Apple Mail)`);
+      switchView('pipeline');
+    }else{
+      showToast('Fehler: '+d.error);
+    }
+  }catch(e){
+    showToast('Server nicht erreichbar: '+e.message);
+  }finally{
+    if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Direkt senden';}
+  }
+};
 
 addEventListener('claude:export',e=>{
   e.detail.setRows('table',leads.map(l=>({

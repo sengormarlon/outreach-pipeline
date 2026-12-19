@@ -2,11 +2,15 @@
   "name": "outreach-pipeline",
   "version": "1.0.0",
   "description": "B2B-Erklärvideo LinkedIn outreach pipeline — lead management, email templates, and IONOS SMTP sending",
-  "main": "send-email.js",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "send": "node send-email.js"
   },
   "dependencies": {
+    "dotenv": "^16.4.0",
+    "express": "^4.21.0",
+    "imap": "^0.8.19",
     "nodemailer": "^6.9.0"
   }
 }
