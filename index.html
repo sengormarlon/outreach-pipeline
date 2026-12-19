@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outreach Pipeline</title>
+<meta name="claude:search" content="LinkedIn outreach pipeline tool for B2B video sales. Upload screenshots, auto-categorize leads as IT/Software or B2B General, generate framework emails with smart deadline calculation (never weekends or Mondays), track follow-up sequences. German-language sales workflow dashboard for B2B-Erklaervideo.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e2e4e9;
+  --text: #1a1d26;
+  --text-secondary: #6b7085;
+  --text-tertiary: #9ca0b0;
+  --accent: #3b5bdb;
+  --accent-light: #edf2ff;
+  --accent-text: #ffffff;
+  --success: #2b8a3e;
+  --success-bg: #ebfbee;
+  --warning: #e67700;
+  --warning-bg: #fff9db;
+  --danger: #c92a2a;
+  --danger-bg: #fff5f5;
+  --purple: #7048e8;
+  --purple-bg: #f3f0ff;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111318; --surface: #1a1d24; --surface-raised: #22252e; --border: #2e3140;
+    --text: #e8eaf0; --text-secondary: #9ca0b0; --text-tertiary: #6b7085;
+    --accent: #5c7cfa; --accent-light: #1c2541; --accent-text: #ffffff;
+    --success: #51cf66; --success-bg: #0d2818; --warning: #fcc419; --warning-bg: #2c2200;
+    --danger: #ff6b6b; --danger-bg: #2c0d0d; --purple: #9775fa; --purple-bg: #1a1333;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2); --shadow: 0 2px 8px rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111318; --surface: #1a1d24; --surface-raised: #22252e; --border: #2e3140;
+  --text: #e8eaf0; --text-secondary: #9ca0b0; --text-tertiary: #6b7085;
+  --accent: #5c7cfa; --accent-light: #1c2541; --accent-text: #ffffff;
+  --success: #51cf66; --success-bg: #0d2818; --warning: #fcc419; --warning-bg: #2c2200;
+  --danger: #ff6b6b; --danger-bg: #2c0d0d; --purple: #9775fa; --purple-bg: #1a1333;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.2); --shadow: 0 2px 8px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:inherit}
+.app{display:grid;grid-template-columns:220px 1fr;height:100%;overflow:hidden}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 0}
+.sidebar-logo{padding:0 20px 20px;font-size:17px;font-weight:700;letter-spacing:-0.02em;display:flex;align-items:center;gap:10px}
+.sidebar-logo .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius-sm);color:var(--text-secondary);font-weight:500;font-size:13.5px;border:none;background:none;width:100%;text-align:left;transition:all 0.15s}
+.nav-item:hover{background:var(--accent-light);color:var(--text)}
+.nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:600}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent);color:var(--accent-text);font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;min-width:20px;text-align:center}
+.sidebar-footer{padding:16px 20px 0;border-top:1px solid var(--border);margin-top:8px}
+.account-list{display:flex;flex-direction:column;gap:6px}
+.account-chip{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);padding:4px 0}
+.account-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:var(--surface);min-height:56px}
+.topbar-title{font-size:16px;font-weight:600;letter-spacing:-0.01em}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all 0.15s;white-space:nowrap}
+.btn:hover{border-color:var(--text-tertiary)}
+.btn-primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn-primary:hover{opacity:0.9}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-icon{padding:7px;border:none;background:none;color:var(--text-secondary);border-radius:var(--radius-sm)}
+.btn-icon:hover{background:var(--accent-light);color:var(--accent)}
+.btn svg{width:16px;height:16px}
+.content{flex:1;overflow-y:auto;padding:24px 28px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.stat-label{font-size:12px;color:var(--text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.stat-value{font-size:28px;font-weight:700;font-family:'DM Mono',monospace;letter-spacing:-0.02em}
+.stat-sub{font-size:12px;color:var(--text-tertiary);margin-top:2px}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:36px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:24px;background:var(--surface)}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:var(--accent-light)}
+.upload-zone svg{width:36px;height:36px;color:var(--text-tertiary);margin-bottom:10px}
+.upload-zone.drag-over svg{color:var(--accent)}
+.upload-title{font-weight:600;margin-bottom:4px}
+.upload-sub{font-size:13px;color:var(--text-secondary)}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.section-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.section-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.section-count{font-size:12px;font-weight:500;color:var(--text-tertiary);background:var(--bg);padding:2px 8px;border-radius:10px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 18px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-tertiary);border-bottom:1px solid var(--border);background:var(--bg)}
+td{padding:12px 18px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--accent-light)}
+.lead-name{font-weight:600;color:var(--text)}
+.lead-company{font-size:12px;color:var(--text-secondary)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:10px;font-size:11.5px;font-weight:600}
+.badge-new{background:var(--accent-light);color:var(--accent)}
+.badge-sent{background:var(--success-bg);color:var(--success)}
+.badge-followup{background:var(--warning-bg);color:var(--warning)}
+.badge-expired{background:var(--danger-bg);color:var(--danger)}
+.badge-replied{background:var(--success-bg);color:var(--success)}
+.badge-it{background:var(--accent-light);color:var(--accent)}
+.badge-b2b{background:var(--purple-bg);color:var(--purple)}
+.badge-special{background:var(--danger-bg);color:var(--danger)}
+.followup-track{display:flex;gap:3px;align-items:center}
+.followup-dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.followup-dot.done{background:var(--success)}
+.followup-dot.active{background:var(--warning);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.followup-label{font-size:11px;color:var(--text-tertiary);margin-left:4px;font-family:'DM Mono',monospace}
+.deadline-text{font-family:'DM Mono',monospace;font-size:12px}
+.deadline-text.urgent{color:var(--danger);font-weight:600}
+.deadline-text.soon{color:var(--warning)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:14px;width:680px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);transform:translateY(10px);transition:transform 0.2s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
+.modal-head h2{font-size:16px;font-weight:600}
+.modal-body{padding:22px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--border)}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.form-input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-size:14px;outline:none;transition:border-color 0.15s}
+.form-input:focus{border-color:var(--accent)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-hint{font-size:11.5px;color:var(--text-tertiary);margin-top:4px}
+.category-selector{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.category-opt{padding:12px;border:2px solid var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;transition:all 0.15s;background:var(--surface)}
+.category-opt:hover{border-color:var(--text-tertiary)}
+.category-opt.selected{border-color:var(--accent);background:var(--accent-light)}
+.category-opt.selected-b2b{border-color:var(--purple);background:var(--purple-bg)}
+.category-opt.selected-special{border-color:var(--danger);background:var(--danger-bg)}
+.category-opt .cat-icon{font-size:20px;margin-bottom:4px}
+.category-opt .cat-label{font-size:12px;font-weight:600}
+.category-opt .cat-sub{font-size:10.5px;color:var(--text-tertiary);margin-top:2px}
+.email-preview{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin:16px 0}
+.email-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;background:var(--bg)}
+.email-header div{margin:3px 0;display:flex;gap:8px}
+.email-header .label{color:var(--text-tertiary);font-weight:600;min-width:50px;text-transform:uppercase;font-size:11px}
+.email-body{padding:24px 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#333;max-height:500px;overflow-y:auto}
+.email-body p{margin:10px 0}
+.email-body ul{margin:8px 0;padding-left:24px}
+.email-body li{margin:4px 0}
+.email-body a{color:#1a73e8;word-break:break-all}
+.email-body .divider{border-top:1px solid #ddd;margin:18px 0}
+.email-sig{margin-top:24px;padding-top:16px;border-top:2px solid var(--accent);font-size:13px;line-height:1.6}
+.email-sig .sig-name{font-weight:700;font-size:15px}
+.email-sig .sig-title{color:#666}
+.email-sig .sig-row{display:flex;align-items:center;gap:6px;margin:2px 0;color:#555}
+.warning-banner{background:var(--danger-bg);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--danger)}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-tertiary)}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:0.4}
+.empty-state p{font-size:13px;max-width:300px;margin:0 auto}
+.fw-preview{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;font-size:13px;line-height:1.7;white-space:pre-wrap;max-height:400px;overflow-y:auto;font-family:'DM Mono',monospace}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:var(--bg);padding:12px 20px;border-radius:var(--radius);font-size:13px;font-weight:500;box-shadow:var(--shadow);transform:translateY(100px);opacity:0;transition:all 0.3s;z-index:200}
+.toast.show{transform:translateY(0);opacity:1}
+@media(max-width:768px){.app{grid-template-columns:1fr}.sidebar{display:none}.stats{grid-template-columns:repeat(2,1fr)}.form-row,.category-selector{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="dot"></div>Outreach Pipeline</div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="pipeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Pipeline
+        <span class="nav-badge" id="pipelineBadge">0</span>
+      </button>
+      <button class="nav-item" data-view="new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Neuer Lead
+      </button>
+      <button class="nav-item" data-view="templates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Frameworks
+      </button>
+      <button class="nav-item" data-view="accounts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Accounts
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="account-list" id="sidebarAccounts"></div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="viewTitle">Pipeline</div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="addLeadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Neuer Lead
+        </button>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Neuer Lead</h2>
+      <button class="btn-icon" id="modalClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<script>
+// === CONSTANTS ===
+const MONTHS_SHORT = ['Jan','Feb','M\u00e4rz','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const COMPANY_SUFFIXES = /\s*(&\s*Co\.?\s*KG|GmbH\s*&\s*Co\.?\s*KG|GmbH|mbH|AG|SE|e\.?\s*V\.|UG|KG|OHG|Inc\.?|Ltd\.?|LLC|Corp\.?|S\.?A\.?|B\.?V\.?|PLC)\s*\.?\s*$/gi;
+
+// === DATA ===
+function load(k,f){try{const d=localStorage.getItem(k);return d?JSON.parse(d):f}catch{return f}}
+function save(k,d){try{localStorage.setItem(k,JSON.stringify(d))}catch{}}
+
+let accounts = load('op_accounts', [
+  {id:'acc1',name:'Patricia Petalio',email:'patricia@b2b-erklaervideo.de',phone:'+4915679570190',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Cremon 11, 20457 Hamburg',color:'#3b5bdb'},
+  {id:'acc2',name:'Vinarose Medina',email:'vinarose@b2b-erklaervideo.de',phone:'+4915679570190',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Ludwig-Erhard-Str. 18, 20459 Hamburg',color:'#e64980'},
+  {id:'acc3',name:'Jhon',email:'jhon@b2b-erklaervideo.de',phone:'+4915679570190',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Cremon 11, 20457 Hamburg',color:'#0ca678'},
+  {id:'acc4',name:'Leslie Marie',email:'leslie@b2b-erklaervideo.de',phone:'+44915679570190',title:'Lead Creative\nB2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Ludwig-Erhard-Str. 18, 20459 Hamburg',color:'#ae3ec9'},
+  {id:'acc5',name:'Zara Frias',email:'zara@b2b-erklaervideo.de',phone:'+4915679570190',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Ludwig-Erhard-Str. 18, 20459 Hamburg',color:'#f76707'},
+  {id:'acc6',name:'Sengor Marlon Souaga',email:'sengor@b2b-erklaervideo.de',phone:'+4915679570190',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'Ludwig-Erhard-Str. 18, 20459 Hamburg',color:'#1c7ed6'},
+]);
+let leads = load('op_leads', []);
+
+function persist(){save('op_accounts',accounts);save('op_leads',leads)}
+
+// === UTILITIES ===
+function stripSuffix(name){return name.replace(COMPANY_SUFFIXES,'').trim()}
+
+function calcDeadline(startDate){
+  const d = new Date(startDate);
+  d.setDate(d.getDate()+12);
+  const day = d.getDay();
+  if(day===6) d.setDate(d.getDate()+3);
+  else if(day===0) d.setDate(d.getDate()+2);
+  else if(day===1) d.setDate(d.getDate()+1);
+  return d;
+}
+
+function getLaunchMonth(){
+  const now=new Date();
+  let m=now.getMonth()-2, y=now.getFullYear();
+  if(m<0){m+=12;y--}
+  return MONTHS_SHORT[m]+" "+String(y).slice(-2)+"'";
+}
+
+function fmtDate(d){
+  const dt=d instanceof Date?d:new Date(d);
+  return dt.getDate()+'.'+(dt.getMonth()+1)+'.';
+}
+
+function fmtDateFull(d){
+  const dt=d instanceof Date?d:new Date(d);
+  return dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'});
+}
+
+function daysUntil(iso){
+  const now=new Date();now.setHours(0,0,0,0);
+  const t=new Date(iso);t.setHours(0,0,0,0);
+  return Math.ceil((t-now)/86400000);
+}
+
+function todayISO(){return new Date().toISOString().split('T')[0]}
+
+// === FRAMEWORK TEMPLATES ===
+function getFrameworkIT(d){
+return `Hallo ${d.firstName},
+danke nochmal f\u00fcr unseren LinkedIn-Chat! :-)
+
+Unten findest du Beispiele, Preise, Zeitaufwand und Ablauf. Sollte gut \u201ematchen\u201c, da wir auf B2B-Videos f\u00fcr IT/Software/Tech spezialisiert sind. Gerade bei eurem komplexeren Angebot mit ${d.companyShort} sinnvoll, damit Interessenten schneller verstehen, was ihr macht, welchen Nutzen sie haben und warum sie euch w\u00e4hlen sollten.
+
+Aktuell l\u00e4uft zudem unser befristetes B2B-Sonderangebot (bis ${d.deadline}) zum Launch unserer neuen AI-Formate.
+
+Warum ein B2B-Erkl\u00e4rvideo?
+
+\u2022 \u00d8 Aufmerksamkeitsspanne betr\u00e4gt 8 Sec. (statistisch bewiesen)
+\u2022 Texte werden kaum gelesen (\u00d8 nur 21 % vom Textinhalt)
+\u2022 Visuelle Differenzierung vom Wettbewerb (+ h\u00f6here Preise m\u00f6glich)!
+\u2022 Qualifiziertere Anfragen (Interessenten wissen genau worum es geht)
+\u2022 Spare Zeit, wiederhole nicht st\u00e4ndig alles von neuem (24/7 Vertriebsmitarbeiter/in)!
+
+
+Videosamples (Performance-st\u00e4rkstes Format).:
+(1. Block.: Icon-Based, 2.: AI-Animations, 3.: Screen Animations)
+
+1. - https://drive.google.com/drive/folders/19ZnD4Zja59PIIZowemk9VuptodOSWwPe?usp=sharing
+
+2. - https://drive.google.com/drive/folders/1ghszv7qc7_2s-QY0D_atg5BFTs4CK04V?usp=sharing
+
+3. - https://drive.google.com/drive/folders/1t7g-TVrUVKxitnpA3LRYcPAkSl9lTNoi?usp=sharing
+
+\ud83d\udccc alle Erkl\u00e4rvideos sind 100% an euer Corporate Design, Farben, Schriften sowie Ideen/Vorstellungen anpassbar.
+
+Videoproduktionszeit: \u00d8 2 - 4 Wochen
+Dein/euer Zeitaufwand: \u00d8 4 - 6 Std. (minimaler Zeitaufwand)
+
+Ablauf (0% Risiko, da keine An-/Vorauszahlung n\u00f6tig ist. Du zahlst nach Abnahme von Teilleistung 1. + 2., Korrekturen sind inklusive, bis es passt! Ansonsten muss nicht gezahlt werden.)
+
+Auftragsbest\u00e4tigung \u2192 kurze Videocheckliste \u2192 Skript & Storyboard \u2192 Freigabe (50 % Zahlung) \u2192 Voice-over & Animation \u2192 finale Abnahme (restliche 50 %).
+
+Aktuell befristetes B2B-Videoangebot
+(.: da wir im ${d.launchMonth} neue AI-Formate gelauncht haben. Bis zum ${d.deadline})
+
+\u201eAI-Animations\u201c
+
+\u2022 max. 45 Sec. = 1.850,00 \u20ac (netto) statt 3.450,00 \u20ac
+\u2022 max. 70 Sec. = 2.250,00 \u20ac (netto) statt 3.850,00 \u20ac
+
+
+\u201eCustomized\u201c
+
+\u2022 max. 30 Sec. \u201eCustomized\u201c = 1.600,00 \u20ac (netto) statt 2.800,00 \u20ac
+\u2022 max. 45 Sec. \u201eCustomized\u201c = 2.400,00 \u20ac (netto) statt 3.800,00 \u20ac
+\u2022 max. 70 Sec. \u201eCustomized\u201c = 3.400,00 \u20ac (netto) statt 4.800,00 \u20ac
+
+
+Alle Videos inklusive: Skript, Voice Over, Storyboard (illustrierte Szenen), Animation, SFX (Soundeffekte), kostenfreie Nachkorrekturen, bis es passt!
+
+\u2014
+Videolaufzeit - Info
+Meine Empfehlung: Bei komplexeren B2B-Angeboten sind 30 - 70 Sec. meist ideal, um Problem, L\u00f6sung und konkreten Kundennutzen \u00fcberzeugend darzustellen.
+
+Sollte sich bei der Skripterstellung eine k\u00fcrzere Videol\u00e4nge ergeben, passen wir den Preis fairerweise an die g\u00fcnstigere Videostufe an!
+\u2014
+
++ Nur f\u00fcr B2B_Videokunden: du bekommst den B2B-Leadguide kostenfrei statt 686 \u20ac mit dazu. Hier zeigen wir, wie du.:
+- ein \u201eNo-Brainer\u201c B2B-Angebot kreierst!
+- dein B2B-Erkl\u00e4rvideo gewinnbringend einsetzt!
+- Webseite maximal conversionstark optimierst!
+
+\u2014
+Da wir bei jedem Projekt auf eigenes Risiko in Vorleistung gehen, k\u00f6nnen wir monatlich nur eine begrenzte Anzahl neuer Projekte annehmen.
+
+Gib mir gerne einmal Bescheid, dann w\u00fcrde ich dir unser B2B-Videoangebot zusenden, welches du annehmen oder ablehnen kannst. Passt es, schicke ich dir unsere B2B-Videocheckliste zu.
+Falls du noch Fragen hast, schreib mir gerne oder wir sprechen pers\u00f6nlich :-)
+
+Animierte Gr\u00fc\u00dfe!`;
+}
+
+function getFrameworkB2B(d){
+return `Hallo ${d.firstName},
+danke nochmal f\u00fcr unseren LinkedIn-Chat! :-)
+
+Unten findest du Beispiele, Preise, Zeitaufwand und Ablauf. Sollte gut \u201ematchen\u201c, da wir auf Videos f\u00fcr erkl\u00e4rungsbed\u00fcrftige B2B-Services spezialisiert sind. Gerade bei eurem komplexeren Angebot mit ${d.companyShort} sinnvoll, damit Interessenten schneller verstehen, was ihr macht, welchen Nutzen sie haben und warum sie euch w\u00e4hlen sollten.
+
+Aktuell l\u00e4uft zudem unser befristetes B2B-Sonderangebot (bis ${d.deadline}) zum Launch unserer neuen AI-Formate.
+
+Warum ein B2B-Erkl\u00e4rvideo?
+
+\u2022 \u00d8 Aufmerksamkeitsspanne betr\u00e4gt 8 Sec. (statistisch bewiesen)
+\u2022 Texte werden kaum gelesen (\u00d8 nur 21 % vom Textinhalt)
+\u2022 Visuelle Differenzierung vom Wettbewerb (+ h\u00f6here Preise m\u00f6glich)!
+\u2022 Qualifiziertere Anfragen (Interessenten wissen genau worum es geht)
+\u2022 Spare Zeit, wiederhole nicht st\u00e4ndig alles von neuem (24/7 Vertriebsmitarbeiter/in)!
+
+
+Videosamples (Performance-st\u00e4rkstes Format).:
+.: https://drive.google.com/drive/folders/1G8lmYK4yPGuhP4GTVmIY4jo0AZvrUOAK?usp=sharing
+
+\u201eAI Animations\u201c
+- https://drive.google.com/drive/folders/1kHrw-vcIbjepMBYkDTZw8kR9oF_IhtP1?usp=sharing
+
+\ud83d\udccc alle Erkl\u00e4rvideos sind 100% an euer Corporate Design, Farben, Schriften sowie Ideen/Vorstellungen anpassbar.
+
+Videoproduktionszeit: \u00d8 2 - 4 Wochen
+Dein/euer Zeitaufwand: \u00d8 4 - 6 Std. (minimaler Zeitaufwand)
+
+Ablauf (0% Risiko, da keine An-/Vorauszahlung n\u00f6tig ist. Du zahlst nach Abnahme von Teilleistung 1. + 2., Korrekturen sind inklusive, bis es passt! Ansonsten muss nicht gezahlt werden.)
+
+Auftragsbest\u00e4tigung \u2192 kurze Videocheckliste \u2192 Skript & Storyboard \u2192 Freigabe (50 % Zahlung) \u2192 Voice-over & Animation \u2192 finale Abnahme (restliche 50 %).
+
+Aktuell befristetes B2B-Videoangebot
+(.: da wir im ${d.launchMonth} neue AI-Formate gelauncht haben.)
+
+\u201eAI-Animations\u201c
+
+\u2022 max. 45 Sec. = 1.850,00 \u20ac (netto) statt 3.450,00 \u20ac
+\u2022 max. 70 Sec. = 2.250,00 \u20ac (netto) statt 3.850,00 \u20ac
+
+
+
+\u201eCustomized\u201c
+
+\u2022 max. 30 Sec. \u201eCustomized\u201c = 1.600,00 \u20ac (netto) statt 2.800,00 \u20ac
+
+\u2022 max. 45 Sec. \u201eCustomized\u201c = 2.400,00 \u20ac (netto) statt 3.800,00 \u20ac
+
+\u2022 max. 70 Sec. \u201eCustomized\u201c = 3.400,00 \u20ac (netto) statt 4.800,00 \u20ac
+
+
+Alle Videos inklusive: Skript, Voice Over, Storyboard (illustrierte Szenen), Animation, SFX (Soundeffekte), kostenfreie Nachkorrekturen, bis es passt!
+
+\u2014
+Videolaufzeit - Info
+Meine Empfehlung: Bei komplexeren B2B-Angeboten sind 30 - 70 Sec. meist ideal, um Problem, L\u00f6sung und konkreten Kundennutzen \u00fcberzeugend darzustellen.
+
+Sollte sich bei der Skripterstellung eine k\u00fcrzere Videol\u00e4nge ergeben, passen wir den Preis fairerweise an die g\u00fcnstigere Videostufe an!
+\u2014
+
++ Nur f\u00fcr B2B_Videokunden: du bekommst den B2B-Leadguide kostenfrei statt 686 \u20ac mit dazu. Hier zeigen wir, wie du.:
+- ein \u201eNo-Brainer\u201c B2B-Angebot kreierst!
+- dein B2B-Erkl\u00e4rvideo gewinnbringend einsetzt!
+- Webseite maximal conversionstark optimierst!
+
+\u2014
+Da wir bei jedem Projekt auf eigenes Risiko in Vorleistung gehen, k\u00f6nnen wir monatlich nur eine begrenzte Anzahl neuer Projekte annehmen.
+
+Gib mir gerne einmal Bescheid, dann w\u00fcrde ich dir unser B2B-Videoangebot zusenden, welches du annehmen oder ablehnen kannst. Passt es, schicke ich dir unsere B2B-Videocheckliste zu.
+Falls du noch Fragen hast, schreib mir gerne oder wir sprechen pers\u00f6nlich :-)
+
+Animierte Gr\u00fc\u00dfe!`;
+}
+
+// === EMAIL HTML RENDERING ===
+function renderEmailHTML(text){
+  let html='';
+  const blocks = text.split(/\n\n+/);
+  for(const block of blocks){
+    const lines = block.split('\n').filter(l=>l!=='');
+    if(!lines.length) continue;
+    if(block.trim()==='\u2014'){
+      html+='<div class="divider"></div>';
+      continue;
+    }
+    const allBullets = lines.every(l=>l.startsWith('\u2022 '));
+    if(allBullets){
+      html+='<ul>'+lines.map(l=>'<li>'+fmtInline(l.slice(2))+'</li>').join('')+'</ul>';
+      continue;
+    }
+    if(lines.length>1 && lines.slice(1).every(l=>l.startsWith('- '))){
+      html+='<p>'+fmtInline(lines[0])+'</p>';
+      html+='<ul>'+lines.slice(1).map(l=>'<li>'+fmtInline(l.slice(2))+'</li>').join('')+'</ul>';
+      continue;
+    }
+    html+='<p>'+lines.map(l=>fmtInline(l)).join('<br>')+'</p>';
+  }
+  return html;
+}
+
+function fmtInline(t){
+  t = t.replace(/(https?:\/\/\S+)/g,'<a href="$1" target="_blank">$1</a>');
+  t = t.replace(/(\d[\d.]+,\d{2}\s*\u20ac)\s*\(netto\)/g,'<strong>$1 (netto)</strong>');
+  t = t.replace(/statt\s+(\d[\d.]+,\d{2}\s*\u20ac)/g,'<s>statt $1</s>');
+  if(t.startsWith('Warum ein B2B')) t='<strong>'+t+'</strong>';
+  if(t.startsWith('Videosamples')||t.startsWith('Videoproduktionszeit')||t.startsWith('Dein/euer Zeitaufwand')||t.startsWith('Ablauf ')||t.startsWith('Aktuell befristetes')||t.startsWith('Videolaufzeit')||t.startsWith('\u201eAI')||t.startsWith('\u201eCustomized\u201c'&&t.length<20)) t='<strong>'+t+'</strong>';
+  if(t.includes('0% Risiko')) t=t.replace('0% Risiko','<strong><u>0% Risiko</u></strong>');
+  if(t.includes('100%')) t=t.replace('100%','<strong><u>100%</u></strong>');
+  if(t.includes('euer Corporate Design')) t=t.replace('euer Corporate Design','<u>euer Corporate Design</u>');
+  if(t.includes('anpassbar.')) t=t.replace('anpassbar.','<u>anpassbar</u>.');
+  if(t.includes('genau worum')) t=t.replace('genau','<u>genau</u>');
+  if(t.includes('B2B-Leadguide kostenfrei')) t=t.replace('B2B-Leadguide kostenfrei','<strong>B2B-Leadguide kostenfrei</strong>');
+  return t;
+}
+
+// === LEAD STATUS ===
+function getLeadStatus(lead){
+  if(lead.status==='replied') return 'replied';
+  if(lead.status==='expired') return 'expired';
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  if(daysUntil(dl)<0) return 'expired';
+  if(lead.emailSent) return 'followup';
+  return 'new';
+}
+
+function statusBadge(s){
+  const m={new:['Neu','badge-new'],sent:['Gesendet','badge-sent'],followup:['Follow-up','badge-followup'],expired:['Abgelaufen','badge-expired'],replied:['Antwort','badge-replied']};
+  const[l,c]=m[s]||['\u2014',''];
+  return `<span class="badge ${c}">${l}</span>`;
+}
+
+function frameworkBadge(cat){
+  if(cat==='it') return '<span class="badge badge-it">IT/Software</span>';
+  if(cat==='b2b') return '<span class="badge badge-b2b">B2B General</span>';
+  return '<span class="badge badge-special">Spezial</span>';
+}
+
+function showToast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2800)}
+
+function renderSidebarAccounts(){
+  document.getElementById('sidebarAccounts').innerHTML=accounts.map(a=>`<div class="account-chip"><div class="account-dot" style="background:${a.color}"></div>${a.name}</div>`).join('');
+}
+
+function updateBadge(){document.getElementById('pipelineBadge').textContent=leads.length}
+
+// === VIEWS ===
+let currentView='pipeline';
+
+function renderPipeline(){
+  document.getElementById('viewTitle').textContent='Pipeline';
+  const c=document.getElementById('content');
+  const stats={
+    total:leads.length,
+    newCount:leads.filter(l=>getLeadStatus(l)==='new').length,
+    active:leads.filter(l=>['sent','followup'].includes(getLeadStatus(l))).length,
+    replied:leads.filter(l=>getLeadStatus(l)==='replied').length,
+  };
+  let h=`<div class="stats">
+    <div class="stat-card"><div class="stat-label">Gesamt</div><div class="stat-value">${stats.total}</div><div class="stat-sub">Leads in Pipeline</div></div>
+    <div class="stat-card"><div class="stat-label">Neu</div><div class="stat-value" style="color:var(--accent)">${stats.newCount}</div><div class="stat-sub">Warten auf E-Mail</div></div>
+    <div class="stat-card"><div class="stat-label">Aktiv</div><div class="stat-value" style="color:var(--warning)">${stats.active}</div><div class="stat-sub">In Follow-up-Sequenz</div></div>
+    <div class="stat-card"><div class="stat-label">Antworten</div><div class="stat-value" style="color:var(--success)">${stats.replied}</div><div class="stat-sub">Haben geantwortet</div></div>
+  </div>`;
+  if(!leads.length){
+    h+=`<div class="section"><div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      <p><strong>Noch keine Leads</strong></p><p style="margin-top:6px">Lade einen Screenshot hoch oder erstelle manuell einen neuen Lead.</p>
+    </div></div>`;
+  } else {
+    h+=`<div class="section"><div class="section-head"><div class="section-title">Alle Leads <span class="section-count">${leads.length}</span></div></div>
+    <table><thead><tr><th>Name / Firma</th><th>Framework</th><th>Account</th><th>Status</th><th>Frist</th><th></th></tr></thead><tbody>`;
+    leads.forEach((lead,i)=>{
+      const status=getLeadStatus(lead);
+      const acc=accounts.find(a=>a.id===lead.accountId);
+      const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+      const dLeft=daysUntil(dl);
+      let dlClass='';
+      if(dLeft<=2&&dLeft>=0) dlClass='urgent';
+      else if(dLeft<=5&&dLeft>=0) dlClass='soon';
+      h+=`<tr>
+        <td><div class="lead-name">${lead.firstName} ${lead.lastName}</div><div class="lead-company">${lead.company}</div></td>
+        <td>${frameworkBadge(lead.category)}</td>
+        <td><div class="account-chip" style="font-size:13px"><div class="account-dot" style="background:${acc?.color||'#888'}"></div>${acc?.name||'\u2014'}</div></td>
+        <td>${statusBadge(status)}</td>
+        <td><span class="deadline-text ${dlClass}">${dLeft>=0?fmtDateFull(dl):'abgelaufen'}</span></td>
+        <td><div style="display:flex;gap:4px">
+          ${status==='new'?`<button class="btn btn-sm btn-primary" onclick="openEmailPreview(${i})">E-Mail</button>`:''}
+          ${!['replied','expired'].includes(status)?`<button class="btn btn-sm" onclick="markReplied(${i})">Antwort</button>`:''}
+          <button class="btn-icon" onclick="deleteLead(${i})" title="L\u00f6schen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        </div></td>
+      </tr>`;
+    });
+    h+=`</tbody></table></div>`;
+  }
+  c.innerHTML=h;
+}
+
+function renderNewLead(){
+  document.getElementById('viewTitle').textContent='Neuer Lead';
+  const c=document.getElementById('content');
+  c.innerHTML=`
+    <div class="upload-zone" id="dropZone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <div class="upload-title">Screenshot hochladen</div>
+      <div class="upload-sub">Ziehe WhatsApp-Screenshots hierher oder klicke zum Ausw\u00e4hlen</div>
+    </div>
+    <div class="section"><div class="section-head"><div class="section-title">Lead-Daten eingeben</div></div>
+    <div style="padding:18px">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="fFirst" placeholder="Cedrik"></div>
+        <div class="form-group"><label class="form-label">Nachname</label><input class="form-input" id="fLast" placeholder="Weller"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Unternehmen</label><input class="form-input" id="fCompany" placeholder="bekatec GmbH"></div>
+        <div class="form-group"><label class="form-label">Website</label>
+          <div style="display:flex;gap:6px"><input class="form-input" id="fWebsite" placeholder="bekatec.de" style="flex:1">
+          <a id="researchLink" href="#" target="_blank" class="btn btn-sm" style="white-space:nowrap">Recherchieren</a></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">E-Mail des Interessenten</label><input class="form-input" id="fEmail" type="email" placeholder="c.weller@bekatec.de"></div>
+      <div class="form-group"><label class="form-label">Account (Absender)</label>
+        <select class="form-input" id="fAccount">${accounts.map(a=>`<option value="${a.id}">${a.name} (${a.email})</option>`).join('')}</select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Branche / Framework</label>
+        <div class="category-selector" id="catSelector">
+          <div class="category-opt selected" data-cat="it" onclick="selectCategory('it')">
+            <div class="cat-icon">&#128187;</div>
+            <div class="cat-label">IT / Software</div>
+            <div class="cat-sub">Tech, AI, SaaS, Platform</div>
+          </div>
+          <div class="category-opt" data-cat="b2b" onclick="selectCategory('b2b')">
+            <div class="cat-icon">&#127970;</div>
+            <div class="cat-label">B2B General</div>
+            <div class="cat-sub">Consulting, Dienstleistung</div>
+          </div>
+          <div class="category-opt" data-cat="special" onclick="selectCategory('special')">
+            <div class="cat-icon">&#9888;&#65039;</div>
+            <div class="cat-label">Spezialbranche</div>
+            <div class="cat-sub">Energie, Medical, Insurance...</div>
+          </div>
+        </div>
+        <div class="form-hint">IT/Software/Tech/AI/SaaS \u2192 Framework IT/Software &nbsp;|&nbsp; Allg. B2B \u2192 Framework B2B General &nbsp;|&nbsp; Spezial \u2192 manuell pr\u00fcfen</div>
+      </div>
+      <div class="form-group"><label class="form-label">LinkedIn-Nachricht (optional)</label>
+        <textarea class="form-input" id="fMessage" rows="3" placeholder="Ja, schicken Sie mir bitte Samples..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="createLeadBtn">Lead erstellen & E-Mail-Vorschau</button>
+      </div>
+    </div></div>`;
+
+  let selectedCat='it';
+  window.selectCategory=function(cat){
+    selectedCat=cat;
+    document.querySelectorAll('.category-opt').forEach(el=>{
+      el.classList.remove('selected','selected-b2b','selected-special');
+      if(el.dataset.cat===cat){
+        if(cat==='b2b') el.classList.add('selected-b2b');
+        else if(cat==='special') el.classList.add('selected-special');
+        else el.classList.add('selected');
+      }
+    });
+  };
+
+  const dropZone=document.getElementById('dropZone');
+  const fileInput=document.getElementById('fileInput');
+  dropZone.addEventListener('click',()=>fileInput.click());
+  dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over')});
+  dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');handleFiles(e.dataTransfer.files)});
+  fileInput.onchange=e=>{if(e.target.files.length)handleFiles(e.target.files);e.target.value=''};
+
+  const companyInput=document.getElementById('fCompany');
+  const websiteInput=document.getElementById('fWebsite');
+  const researchLink=document.getElementById('researchLink');
+  function updateResearch(){
+    const w=websiteInput.value.trim();
+    const co=companyInput.value.trim();
+    if(w) researchLink.href='https://'+w.replace(/^https?:\/\//,'');
+    else if(co) researchLink.href='https://www.google.com/search?q='+encodeURIComponent(co);
+    else researchLink.href='#';
+  }
+  companyInput.addEventListener('input',updateResearch);
+  websiteInput.addEventListener('input',updateResearch);
+
+  document.getElementById('createLeadBtn').addEventListener('click',()=>{
+    const first=document.getElementById('fFirst').value.trim();
+    const last=document.getElementById('fLast').value.trim();
+    const company=document.getElementById('fCompany').value.trim();
+    const website=document.getElementById('fWebsite').value.trim();
+    const email=document.getElementById('fEmail').value.trim();
+    const accId=document.getElementById('fAccount').value;
+    const msg=document.getElementById('fMessage').value.trim();
+    if(!first||!last||!company||!email){showToast('Bitte alle Pflichtfelder ausf\u00fcllen');return}
+    const deadline=calcDeadline(todayISO());
+    const lead={
+      firstName:first,lastName:last,
+      company,companyShort:stripSuffix(company),
+      website,email,accountId:accId,
+      category:selectedCat,
+      linkedinMessage:msg,
+      createdAt:todayISO(),
+      deadline:deadline.toISOString().split('T')[0],
+      emailSent:false,status:'new',followups:[],
+    };
+    leads.unshift(lead);
+    persist();updateBadge();
+    showToast(`Lead ${first} ${last} erstellt`);
+    openEmailPreview(0);
+  });
+}
+
+function handleFiles(files){
+  for(const file of files){
+    if(!file.type.startsWith('image/')) continue;
+    const reader=new FileReader();
+    reader.onload=e=>openScreenshotModal(e.target.result);
+    reader.readAsDataURL(file);
+  }
+}
+
+function openScreenshotModal(imgData){
+  const modal=document.getElementById('modal');
+  document.getElementById('modalTitle').textContent='Screenshot auswerten';
+  document.getElementById('modalBody').innerHTML=`
+    <img src="${imgData}" style="width:100%;max-height:200px;object-fit:contain;border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:16px;background:var(--bg)" alt="Screenshot">
+    <div style="background:var(--accent-light);color:var(--accent);padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:16px;font-size:13px;font-weight:500">
+      Pr\u00fcfe die Daten aus dem Screenshot und erg\u00e4nze fehlende Felder.
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="scFirst"></div>
+      <div class="form-group"><label class="form-label">Nachname</label><input class="form-input" id="scLast"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Unternehmen</label><input class="form-input" id="scCompany"></div>
+      <div class="form-group"><label class="form-label">Website</label><input class="form-input" id="scWebsite" placeholder="firma.de"></div>
+    </div>
+    <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="scEmail" type="email"><div class="form-hint">Muss manuell eingegeben werden</div></div>
+    <div class="form-group"><label class="form-label">Account (Absender)</label>
+      <select class="form-input" id="scAccount">${accounts.map(a=>`<option value="${a.id}">${a.name} (${a.email})</option>`).join('')}</select>
+      <div class="form-hint">Welche Mitarbeiterin hat den Screenshot geschickt?</div>
+    </div>
+    <div class="form-group"><label class="form-label">Branche</label>
+      <select class="form-input" id="scCat">
+        <option value="it">IT / Software / Tech / AI / SaaS</option>
+        <option value="b2b">B2B General (Consulting, Dienstleistung)</option>
+        <option value="special">Spezialbranche (Energie, Medical, Insurance...)</option>
+      </select>
+    </div>`;
+  document.getElementById('modalFooter').innerHTML=`
+    <button class="btn" onclick="closeModal()">Abbrechen</button>
+    <button class="btn btn-primary" id="scSubmit">Lead erstellen & E-Mail-Vorschau</button>`;
+  modal.classList.add('open');
+  document.getElementById('scSubmit').addEventListener('click',()=>{
+    const first=document.getElementById('scFirst').value.trim();
+    const last=document.getElementById('scLast').value.trim();
+    const company=document.getElementById('scCompany').value.trim();
+    const website=document.getElementById('scWebsite').value.trim();
+    const email=document.getElementById('scEmail').value.trim();
+    const accId=document.getElementById('scAccount').value;
+    const cat=document.getElementById('scCat').value;
+    if(!first||!last||!email){showToast('Mindestens Name und E-Mail ausf\u00fcllen');return}
+    const deadline=calcDeadline(todayISO());
+    leads.unshift({
+      firstName:first,lastName:last,
+      company:company||'\u2014',companyShort:stripSuffix(company||'\u2014'),
+      website,email,accountId:accId,category:cat,
+      linkedinMessage:'',createdAt:todayISO(),
+      deadline:deadline.toISOString().split('T')[0],
+      emailSent:false,status:'new',followups:[],screenshot:imgData,
+    });
+    persist();updateBadge();closeModal();
+    showToast(`Lead ${first} ${last} erstellt`);
+    openEmailPreview(0);
+  });
+}
+
+// === EMAIL PREVIEW ===
+window.openEmailPreview=function(idx){
+  const lead=leads[idx];
+  const acc=accounts.find(a=>a.id===lead.accountId);
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const data={
+    firstName:lead.firstName,
+    companyShort:lead.companyShort||stripSuffix(lead.company),
+    deadline:fmtDate(dl),
+    launchMonth:getLaunchMonth(),
+    senderName:acc?.name||'',
+  };
+  const isSpecial=lead.category==='special';
+  const emailText=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+  const emailHTML=renderEmailHTML(emailText);
+  const subject='LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+
+  const modal=document.getElementById('modal');
+  document.getElementById('modalTitle').textContent='E-Mail-Vorschau';
+  let bodyHTML='';
+  if(isSpecial){
+    bodyHTML+=`<div class="warning-banner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div><strong>Spezialbranche erkannt!</strong> Diese E-Mail wird NICHT automatisch gesendet. Bitte erst pr\u00fcfen lassen \u2014 ggf. wird das Framework manuell angepasst.</div>
+    </div>`;
+  }
+  bodyHTML+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    ${frameworkBadge(lead.category)}
+    <span class="badge badge-followup">Frist: ${fmtDate(dl)} (${daysUntil(dl)} Tage)</span>
+  </div>`;
+  bodyHTML+=`<div class="email-preview">
+    <div class="email-header">
+      <div><span class="label">Von:</span> ${acc?.name||''} &lt;${acc?.email||''}&gt;</div>
+      <div><span class="label">An:</span> ${lead.firstName} ${lead.lastName} &lt;${lead.email}&gt;</div>
+      <div><span class="label">Betreff:</span> <strong>${subject}</strong></div>
+    </div>
+    <div class="email-body" id="emailBodyContent">
+      ${emailHTML}
+      ${acc?`<div class="email-sig">
+        <div class="sig-name">${acc.name}</div>
+        <div class="sig-title">${(acc.title||'').replace(/\n/g,'<br>')}</div>
+        <div style="border-top:2px solid ${acc.color};width:120px;margin:8px 0"></div>
+        ${acc.phone?`<div class="sig-row">\ud83d\udcde ${acc.phone}</div>`:''}
+        <div class="sig-row">\u2709\ufe0f ${acc.email}</div>
+        ${acc.website?`<div class="sig-row">\ud83d\udd17 ${acc.website}</div>`:''}
+        ${acc.address?`<div class="sig-row">\ud83d\udccd ${acc.address}</div>`:''}
+      </div>`:''}
+    </div>
+  </div>`;
+
+  document.getElementById('modalBody').innerHTML=bodyHTML;
+  document.getElementById('modalFooter').innerHTML=`
+    <button class="btn" onclick="closeModal()">Abbrechen</button>
+    <button class="btn" onclick="copyEmailText(${idx})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Kopieren
+    </button>
+    ${isSpecial?`<button class="btn btn-primary" onclick="confirmSend(${idx})">Zur manuellen Pr\u00fcfung markieren</button>`
+      :`<button class="btn btn-success" onclick="confirmSend(${idx})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Senden
+      </button>`}`;
+  modal.classList.add('open');
+};
+
+window.copyEmailText=function(idx){
+  const el=document.getElementById('emailBodyContent');
+  if(el){
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    const sel=window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try{document.execCommand('copy');showToast('E-Mail in Zwischenablage kopiert')}
+    catch{
+      const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+      const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+      const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:fmtDate(dl),launchMonth:getLaunchMonth(),senderName:acc?.name||''};
+      const text=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+      navigator.clipboard.writeText(text).then(()=>showToast('Als Text kopiert')).catch(()=>showToast('Kopieren fehlgeschlagen'));
+    }
+    sel.removeAllRanges();
+  }
+};
+
+window.confirmSend=function(idx){
+  leads[idx].emailSent=true;
+  leads[idx].status='sent';
+  leads[idx].sentAt=new Date().toISOString();
+  persist();closeModal();
+  showToast(`E-Mail an ${leads[idx].firstName} ${leads[idx].lastName} gesendet`);
+  switchView('pipeline');
+};
+
+window.markReplied=function(idx){
+  leads[idx].status='replied';persist();
+  showToast(`${leads[idx].firstName} ${leads[idx].lastName} \u2192 Antwort erhalten`);
+  renderPipeline();
+};
+
+window.deleteLead=function(idx){
+  if(confirm(`Lead "${leads[idx].firstName} ${leads[idx].lastName}" l\u00f6schen?`)){
+    leads.splice(idx,1);persist();updateBadge();renderPipeline();
+  }
+};
+
+// === TEMPLATES VIEW ===
+function renderTemplates(){
+  document.getElementById('viewTitle').textContent='Frameworks';
+  const c=document.getElementById('content');
+  const demoData={firstName:'[Vorname]',companyShort:'[Firmenname]',deadline:'XX.XX.',launchMonth:getLaunchMonth(),senderName:'[Absender]'};
+  c.innerHTML=`
+    <div class="section"><div class="section-head"><div class="section-title"><span class="badge badge-it">IT/Software</span> Framework IT/Software/Tech/AI/SaaS</div></div>
+    <div style="padding:18px">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Wird automatisch verwendet f\u00fcr: IT, Software, Tech, AI, SaaS, Platform-L\u00f6sungen</p>
+      <div class="fw-preview">${getFrameworkIT(demoData)}</div>
+    </div></div>
+    <div class="section"><div class="section-head"><div class="section-title"><span class="badge badge-b2b">B2B General</span> Framework B2B General</div></div>
+    <div style="padding:18px">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Wird verwendet f\u00fcr: Consulting, Dienstleistung, Engineering, allgemeines B2B</p>
+      <div class="fw-preview">${getFrameworkB2B(demoData)}</div>
+    </div></div>
+    <div class="section"><div class="section-head"><div class="section-title"><span class="badge badge-special">Spezial</span> Spezialbranchen (manuell)</div></div>
+    <div style="padding:18px">
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.7">
+        Folgende Branchen erfordern eine manuelle Pr\u00fcfung vor dem Versand:<br>
+        <strong>Energie / Solar / PV</strong> &bull; <strong>Immobilien</strong> &bull; <strong>Medical / Healthcare</strong> &bull; <strong>Insurance</strong> &bull; <strong>Physische Produkte</strong> &bull; <strong>Regulatorische Branchen</strong>
+      </p>
+      <p style="font-size:13px;color:var(--text-tertiary);margin-top:8px">Bei diesen Branchen wird das B2B-General-Framework als Basis verwendet, aber die E-Mail wird vor dem Senden zur manuellen Pr\u00fcfung markiert.</p>
+    </div></div>
+    <div class="section"><div class="section-head"><div class="section-title">Automatische Regeln</div></div>
+    <div style="padding:18px;font-size:13px;line-height:1.8;color:var(--text-secondary)">
+      <strong>Frist:</strong> 12 Kalendertage ab Versand. F\u00e4llt nie auf Samstag, Sonntag oder Montag \u2014 wird automatisch auf den n\u00e4chsten Dienstag verschoben.<br>
+      <strong>Launch-Monat:</strong> Automatisch immer 2 Monate zur\u00fcck. Aktuell: <strong>${getLaunchMonth()}</strong><br>
+      <strong>Firmenname:</strong> GmbH, AG, SE etc. werden automatisch entfernt (z.B. \u201ebekatec GmbH\u201c \u2192 \u201ebekatec\u201c)
+    </div></div>`;
+}
+
+// === ACCOUNTS VIEW ===
+function renderAccounts(){
+  document.getElementById('viewTitle').textContent='Accounts';
+  const c=document.getElementById('content');
+  c.innerHTML=`
+    <div class="section"><div class="section-head"><div class="section-title">E-Mail-Accounts der Mitarbeiterinnen</div></div>
+    <div style="padding:18px">
+      ${accounts.map((a,i)=>`
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
+          <div class="account-dot" style="background:${a.color};width:12px;height:12px;margin-top:4px;flex-shrink:0;border-radius:50%"></div>
+          <div style="flex:1">
+            <strong style="font-size:14px">${a.name}</strong>
+            <div style="font-size:12px;color:var(--text-secondary)">${a.email}</div>
+            ${a.phone?`<div style="font-size:12px;color:var(--text-tertiary)">\ud83d\udcde ${a.phone}</div>`:''}
+            ${a.title?`<div style="font-size:12px;color:var(--text-tertiary)">${a.title}</div>`:''}
+          </div>
+          <button class="btn btn-sm" onclick="editAccount(${i})">Bearbeiten</button>
+          ${accounts.length>1?`<button class="btn-icon" onclick="deleteAccount(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`:''}
+        </div>
+      `).join('')}
+      <div style="margin-top:14px"><button class="btn" onclick="editAccount()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Account hinzuf\u00fcgen
+      </button></div>
+    </div></div>`;
+}
+
+window.editAccount=function(idx){
+  const isEdit=idx!==undefined;
+  const acc=isEdit?accounts[idx]:{name:'',email:'',phone:'',title:'B2B-Erkl\u00e4rvideo',website:'www.b2b-erklaervideo.de',address:'',color:'#ae3ec9'};
+  const modal=document.getElementById('modal');
+  document.getElementById('modalTitle').textContent=isEdit?'Account bearbeiten':'Neuer Account';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="accName" value="${acc.name}"></div>
+      <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="accEmail" type="email" value="${acc.email}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="accPhone" value="${acc.phone||''}"></div>
+      <div class="form-group"><label class="form-label">Titel / Position</label><input class="form-input" id="accTitle" value="${acc.title||''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Website</label><input class="form-input" id="accWebsite" value="${acc.website||''}"></div>
+      <div class="form-group"><label class="form-label">Adresse</label><input class="form-input" id="accAddress" value="${acc.address||''}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Farbe</label><input type="color" id="accColor" value="${acc.color}" style="width:40px;height:32px;border:none;cursor:pointer"></div>`;
+  document.getElementById('modalFooter').innerHTML=`
+    <button class="btn" onclick="closeModal()">Abbrechen</button>
+    <button class="btn btn-primary" id="accSave">${isEdit?'Speichern':'Erstellen'}</button>`;
+  modal.classList.add('open');
+  document.getElementById('accSave').addEventListener('click',()=>{
+    const name=document.getElementById('accName').value.trim();
+    const email=document.getElementById('accEmail').value.trim();
+    if(!name||!email){showToast('Name und E-Mail sind Pflichtfelder');return}
+    const data={
+      id:isEdit?accounts[idx].id:'acc'+Date.now(),
+      name,email,
+      phone:document.getElementById('accPhone').value.trim(),
+      title:document.getElementById('accTitle').value.trim(),
+      website:document.getElementById('accWebsite').value.trim(),
+      address:document.getElementById('accAddress').value.trim(),
+      color:document.getElementById('accColor').value,
+    };
+    if(isEdit) accounts[idx]=data; else accounts.push(data);
+    persist();closeModal();renderSidebarAccounts();renderAccounts();
+    showToast(isEdit?'Account aktualisiert':'Account erstellt');
+  });
+};
+
+window.deleteAccount=function(i){
+  if(confirm(`Account "${accounts[i].name}" l\u00f6schen?`)){accounts.splice(i,1);persist();renderSidebarAccounts();renderAccounts()}
+};
+
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+
+function switchView(view){
+  currentView=view;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+  ({pipeline:renderPipeline,new:renderNewLead,templates:renderTemplates,accounts:renderAccounts}[view]||renderPipeline)();
+}
+
+document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',()=>switchView(el.dataset.view)));
+document.getElementById('addLeadBtn').addEventListener('click',()=>switchView('new'));
+document.getElementById('modalClose').addEventListener('click',closeModal);
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+
+renderSidebarAccounts();updateBadge();renderPipeline();
+
+addEventListener('claude:export',e=>{
+  e.detail.setRows('table',leads.map(l=>({
+    'Name':`${l.firstName} ${l.lastName}`,'Firma':l.company,'E-Mail':l.email,
+    'Framework':l.category==='it'?'IT/Software':'B2B General',
+    'Status':getLeadStatus(l),'Frist':l.deadline||'',
+  })));
+});
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
