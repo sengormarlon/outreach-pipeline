@@ -6,6 +6,7 @@
 <title>Outreach Pipeline</title>
 <meta name="claude:search" content="LinkedIn outreach pipeline tool for B2B video sales. Upload screenshots, auto-categorize leads as IT/Software or B2B General, generate framework emails with smart deadline calculation (never weekends or Mondays), track follow-up sequences. German-language sales workflow dashboard for B2B-Erklaervideo.">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 :root {
   --bg: #f5f6f8;
@@ -681,13 +682,49 @@ function handleFiles(files){
   }
 }
 
+async function extractFromScreenshot(imgData){
+  const result={firstName:'',lastName:'',email:'',company:'',website:''};
+  try{
+    const {data:{text}} = await Tesseract.recognize(imgData,'deu+eng',{});
+    const emailMatch=text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+    if(emailMatch){
+      result.email=emailMatch[0];
+      const domain=result.email.split('@')[1];
+      if(domain&&!['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de'].includes(domain.toLowerCase())){
+        result.website=domain;
+        result.company=domain.split('.')[0].charAt(0).toUpperCase()+domain.split('.')[0].slice(1);
+      }
+    }
+    const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
+    for(const line of lines){
+      const nameMatch=line.match(/^([A-ZÄÖÜ][a-zäöüß]+)\s+([A-ZÄÖÜ][a-zäöüß]+)$/);
+      if(nameMatch&&!line.includes('@')&&!line.includes('http')&&!line.includes('www')){
+        result.firstName=nameMatch[1];
+        result.lastName=nameMatch[2];
+        break;
+      }
+    }
+    if(!result.firstName){
+      for(const line of lines.slice(0,5)){
+        const parts=line.split(/\s+/).filter(p=>p.length>1&&/^[A-ZÄÖÜ]/.test(p)&&!/[@.\/:]/.test(p));
+        if(parts.length===2&&parts[0].length>2&&parts[1].length>2){
+          result.firstName=parts[0];
+          result.lastName=parts[1];
+          break;
+        }
+      }
+    }
+  }catch(e){console.log('OCR error:',e)}
+  return result;
+}
+
 function openScreenshotModal(imgData){
   const modal=document.getElementById('modal');
   document.getElementById('modalTitle').textContent='Screenshot auswerten';
   document.getElementById('modalBody').innerHTML=`
     <img src="${imgData}" style="width:100%;max-height:200px;object-fit:contain;border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:16px;background:var(--bg)" alt="Screenshot">
-    <div style="background:var(--accent-light);color:var(--accent);padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:16px;font-size:13px;font-weight:500">
-      Pr\u00fcfe die Daten aus dem Screenshot und erg\u00e4nze fehlende Felder.
+    <div id="ocrStatus" style="background:var(--warning-bg);color:var(--warning);padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:16px;font-size:13px;font-weight:500">
+      Texterkennung l\u00e4uft...
     </div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="scFirst"></div>
@@ -713,6 +750,24 @@ function openScreenshotModal(imgData){
     <button class="btn" onclick="closeModal()">Abbrechen</button>
     <button class="btn btn-primary" id="scSubmit">Lead erstellen & E-Mail-Vorschau</button>`;
   modal.classList.add('open');
+
+  extractFromScreenshot(imgData).then(d=>{
+    const st=document.getElementById('ocrStatus');
+    if(d.firstName||d.email){
+      const found=[];
+      if(d.firstName){document.getElementById('scFirst').value=d.firstName;found.push('Name')}
+      if(d.lastName) document.getElementById('scLast').value=d.lastName;
+      if(d.email){document.getElementById('scEmail').value=d.email;found.push('E-Mail')}
+      if(d.company){document.getElementById('scCompany').value=d.company;found.push('Firma')}
+      if(d.website) document.getElementById('scWebsite').value=d.website;
+      if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
+        st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
+    }else{
+      if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
+        st.textContent='Konnte keine Daten erkennen — bitte manuell eingeben';}
+    }
+  });
+
   document.getElementById('scSubmit').addEventListener('click',()=>{
     const first=document.getElementById('scFirst').value.trim();
     const last=document.getElementById('scLast').value.trim();
