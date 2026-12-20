@@ -122,12 +122,13 @@ tr:hover td{background:var(--accent-light)}
 .followup-dot.active{background:var(--warning);animation:pulse 1.5s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 .followup-label{font-size:11px;color:var(--text-tertiary);margin-left:4px;font-family:'DM Mono',monospace}
+.followup-dot[title]:hover{transform:scale(1.5);cursor:pointer}
 .deadline-text{font-family:'DM Mono',monospace;font-size:12px}
 .deadline-text.urgent{color:var(--danger);font-weight:600}
 .deadline-text.soon{color:var(--warning)}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity 0.2s}
 .modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:var(--surface);border-radius:14px;width:680px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);transform:translateY(10px);transition:transform 0.2s}
+.modal{background:var(--surface);border-radius:14px;width:720px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);transform:translateY(10px);transition:transform 0.2s}
 .modal-overlay.open .modal{transform:translateY(0)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
 .modal-head h2{font-size:16px;font-weight:600}
@@ -689,18 +690,72 @@ function fmtInline(t){
   return t;
 }
 
+// === FOLLOW-UP SYSTEM ===
+const FU_INTERVALS=[2,4,6,9,11];
+const FU_LABELS=['Follow-up 1','Follow-up 2','Follow-up 3','Follow-up 4','Follow-up 5'];
+
+function getFollowupTemplates(d,lang){
+  const isEN=lang==='en';
+  const name=d.firstName;
+  const sender=d.senderName?d.senderName.split(' ')[0]:'';
+  if(isEN) return [
+    `Hi ${name},\n\nJust wanted to quickly follow up on my email — did you get a chance to look at the video samples?\n\nHappy to answer any questions.\n\nBest,\n\n${sender}`,
+    `Hi ${name},\n\nJust checking in again — I know things can get busy.\n\nIn case you missed it: We produce customized B2B explainer videos, and I'd love to show you what we could create for your company.\n\nShall I send you our proposal?\n\nBest,\n\n${sender}`,
+    `Hi ${name},\n\nI don't want to be a bother — just want to make sure this doesn't slip through the cracks.\n\nOur current offer (limited spots per month) is valid until ${d.deadline}. After that I unfortunately can't guarantee availability.\n\nLet me know if you're interested!\n\nBest,\n\n${sender}`,
+    `Hi ${name},\n\nLast quick reminder: Our capacity this month is almost full.\n\nIf a B2B explainer video is on your radar, now would be a great time to chat. No obligation — just a quick proposal you can accept or decline.\n\nBest,\n\n${sender}`,
+    `Hi ${name},\n\nThis is my final follow-up — I completely understand if the timing isn't right.\n\nIf you ever want to revisit B2B explainer videos, feel free to reach out anytime. I'm happy to help.\n\nAll the best,\n\n${sender}`,
+  ];
+  return [
+    `Hi ${name},\n\nwollte nur kurz nachhaken — hast du dir die Videosamples schon anschauen können?\n\nFalls du Fragen hast, melde dich gerne.\n\nBeste Grüße,\n\n${sender}`,
+    `Hi ${name},\n\nich melde mich nochmal kurz — ich weiß, es geht manchmal unter.\n\nFalls du es verpasst hast: Wir produzieren individuelle B2B-Erklärvideos und ich würde dir gerne zeigen, was wir für euch umsetzen könnten.\n\nSoll ich dir unser Angebot schicken?\n\nBeste Grüße,\n\n${sender}`,
+    `Hi ${name},\n\nich will nicht nerven — möchte nur sichergehen, dass es nicht untergeht.\n\nUnser aktuelles Angebot (begrenzte Plätze pro Monat) gilt bis zum ${d.deadline}. Danach kann ich leider keine Verfügbarkeit garantieren.\n\nGib mir gerne Bescheid, falls Interesse besteht!\n\nBeste Grüße,\n\n${sender}`,
+    `Hi ${name},\n\nletzte kurze Erinnerung: Unsere Kapazitäten diesen Monat sind fast ausgeschöpft.\n\nWenn ein B2B-Erklärvideo für euch interessant ist, wäre jetzt ein guter Zeitpunkt. Unverbindlich — einfach ein Angebot, das ihr annehmen oder ablehnen könnt.\n\nBeste Grüße,\n\n${sender}`,
+    `Hi ${name},\n\ndas ist mein letztes Follow-up — ich verstehe vollkommen, wenn der Zeitpunkt gerade nicht passt.\n\nFalls ihr irgendwann B2B-Erklärvideos in Betracht zieht, meldet euch jederzeit gerne. Ich helfe gerne weiter.\n\nAlles Gute,\n\n${sender}`,
+  ];
+}
+
+function scheduleFollowups(lead){
+  if(!lead.sentAt) return;
+  const sentDate=new Date(lead.sentAt);
+  lead.followups=FU_INTERVALS.map((days,i)=>{
+    const fuDate=new Date(sentDate);
+    fuDate.setDate(fuDate.getDate()+days);
+    while(fuDate.getDay()===0||fuDate.getDay()===6||fuDate.getDay()===1){fuDate.setDate(fuDate.getDate()+1)}
+    return {
+      label:FU_LABELS[i],
+      dueDate:fuDate.toISOString().split('T')[0],
+      sent:false,
+      sentAt:null,
+    };
+  });
+}
+
+function getNextFollowup(lead){
+  if(!lead.followups||!lead.followups.length) return null;
+  return lead.followups.find(f=>!f.sent)||null;
+}
+
+function getFollowupProgress(lead){
+  if(!lead.followups||!lead.followups.length) return {done:0,total:5};
+  return {done:lead.followups.filter(f=>f.sent).length,total:lead.followups.length};
+}
+
 // === LEAD STATUS ===
 function getLeadStatus(lead){
   if(lead.status==='replied') return 'replied';
   if(lead.status==='expired') return 'expired';
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
-  if(daysUntil(dl)<0) return 'expired';
-  if(lead.emailSent) return 'followup';
+  if(daysUntil(dl)<0&&!lead.emailSent) return 'expired';
+  if(lead.emailSent){
+    const prog=getFollowupProgress(lead);
+    if(prog.done>=prog.total) return 'completed';
+    return 'followup';
+  }
   return 'new';
 }
 
 function statusBadge(s){
-  const m={new:['Neu','badge-new'],sent:['Gesendet','badge-sent'],followup:['Follow-up','badge-followup'],expired:['Abgelaufen','badge-expired'],replied:['Antwort','badge-replied']};
+  const m={new:['Neu','badge-new'],sent:['Gesendet','badge-sent'],followup:['Follow-up','badge-followup'],completed:['Abgeschlossen','badge-sent'],expired:['Abgelaufen','badge-expired'],replied:['Antwort','badge-replied']};
   const[l,c]=m[s]||['\u2014',''];
   return `<span class="badge ${c}">${l}</span>`;
 }
@@ -729,12 +784,16 @@ function renderPipeline(){
     total:leads.length,
     newCount:leads.filter(l=>getLeadStatus(l)==='new').length,
     active:leads.filter(l=>['sent','followup'].includes(getLeadStatus(l))).length,
+    completed:leads.filter(l=>getLeadStatus(l)==='completed').length,
     replied:leads.filter(l=>getLeadStatus(l)==='replied').length,
   };
+  const totalFu=leads.reduce((s,l)=>{const p=getFollowupProgress(l);return s+p.done},0);
+  const totalFuPossible=leads.filter(l=>l.emailSent).length*5;
   let h=`<div class="stats">
     <div class="stat-card"><div class="stat-label">Gesamt</div><div class="stat-value">${stats.total}</div><div class="stat-sub">Leads in Pipeline</div></div>
     <div class="stat-card"><div class="stat-label">Neu</div><div class="stat-value" style="color:var(--accent)">${stats.newCount}</div><div class="stat-sub">Warten auf E-Mail</div></div>
     <div class="stat-card"><div class="stat-label">Aktiv</div><div class="stat-value" style="color:var(--warning)">${stats.active}</div><div class="stat-sub">In Follow-up-Sequenz</div></div>
+    <div class="stat-card"><div class="stat-label">Follow-ups</div><div class="stat-value" style="color:var(--purple)">${totalFu}/${totalFuPossible||0}</div><div class="stat-sub">Gesendet gesamt</div></div>
     <div class="stat-card"><div class="stat-label">Antworten</div><div class="stat-value" style="color:var(--success)">${stats.replied}</div><div class="stat-sub">Haben geantwortet</div></div>
   </div>`;
   if(!leads.length){
@@ -744,7 +803,7 @@ function renderPipeline(){
     </div></div>`;
   } else {
     h+=`<div class="section"><div class="section-head"><div class="section-title">Alle Leads <span class="section-count">${leads.length}</span></div></div>
-    <table><thead><tr><th>Name / Firma</th><th>Framework</th><th>Account</th><th>Status</th><th>Frist</th><th></th></tr></thead><tbody>`;
+    <table><thead><tr><th>Name / Firma</th><th>Framework</th><th>Account</th><th>Status</th><th>Follow-ups</th><th>Frist</th><th></th></tr></thead><tbody>`;
     leads.forEach((lead,i)=>{
       const status=getLeadStatus(lead);
       const acc=accounts.find(a=>a.id===lead.accountId);
@@ -753,15 +812,26 @@ function renderPipeline(){
       let dlClass='';
       if(dLeft<=2&&dLeft>=0) dlClass='urgent';
       else if(dLeft<=5&&dLeft>=0) dlClass='soon';
-      h+=`<tr>
+      const prog=getFollowupProgress(lead);
+      const nextFu=getNextFollowup(lead);
+      let fuHTML='<div class="followup-track">';
+      for(let fi=0;fi<5;fi++){
+        const fu=lead.followups&&lead.followups[fi];
+        const cls=fu&&fu.sent?'done':(fu&&nextFu&&fu.label===nextFu.label?'active':'');
+        fuHTML+=`<div class="followup-dot ${cls}" title="${fu?fu.label+(fu.sent?' ✓':' — fällig '+fmtDateFull(fu.dueDate)):''}"></div>`;
+      }
+      fuHTML+=`<span class="followup-label">${lead.emailSent?prog.done+'/5':'\u2014'}</span></div>`;
+      h+=`<tr style="cursor:pointer" onclick="openLeadDetail(${i})">
         <td><div class="lead-name">${lead.firstName} ${lead.lastName}</div><div class="lead-company">${lead.company}</div></td>
         <td>${frameworkBadge(lead.category)}</td>
         <td><div class="account-chip" style="font-size:13px"><div class="account-dot" style="background:${acc?.color||'#888'}"></div>${acc?.name||'\u2014'}</div></td>
         <td>${statusBadge(status)}</td>
+        <td>${fuHTML}</td>
         <td><span class="deadline-text ${dlClass}">${dLeft>=0?fmtDateFull(dl):'abgelaufen'}</span></td>
-        <td><div style="display:flex;gap:4px">
+        <td><div style="display:flex;gap:4px" onclick="event.stopPropagation()">
           ${status==='new'?`<button class="btn btn-sm btn-primary" onclick="openEmailPreview(${i})">E-Mail</button>`:''}
-          ${!['replied','expired'].includes(status)?`<button class="btn btn-sm" onclick="markReplied(${i})">Antwort</button>`:''}
+          ${['followup','completed'].includes(status)?`<button class="btn btn-sm btn-primary" onclick="openLeadDetail(${i})">Details</button>`:''}
+          ${!['replied','expired','completed'].includes(status)?`<button class="btn btn-sm" onclick="markReplied(${i})">Antwort</button>`:''}
           <button class="btn-icon" onclick="deleteLead(${i})" title="L\u00f6schen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
         </div></td>
       </tr>`;
@@ -1163,8 +1233,9 @@ window.confirmSend=function(idx){
   leads[idx].emailSent=true;
   leads[idx].status='sent';
   leads[idx].sentAt=new Date().toISOString();
+  scheduleFollowups(leads[idx]);
   persist();closeModal();
-  showToast(`E-Mail an ${leads[idx].firstName} ${leads[idx].lastName} gesendet`);
+  showToast(`E-Mail an ${leads[idx].firstName} ${leads[idx].lastName} gesendet — 5 Follow-ups geplant`);
   switchView('pipeline');
 };
 
@@ -1178,6 +1249,123 @@ window.deleteLead=function(idx){
   if(confirm(`Lead "${leads[idx].firstName} ${leads[idx].lastName}" l\u00f6schen?`)){
     leads.splice(idx,1);persist();updateBadge();renderPipeline();
   }
+};
+
+// === LEAD DETAIL / FOLLOW-UP VIEW ===
+window.openLeadDetail=function(idx){
+  const lead=leads[idx];
+  const acc=accounts.find(a=>a.id===lead.accountId);
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+  const fuTemplates=getFollowupTemplates(data,lead.lang||'de');
+
+  const modal=document.getElementById('modal');
+  document.getElementById('modalTitle').textContent=lead.firstName+' '+lead.lastName+' — Follow-up-Sequenz';
+
+  let bodyHTML=`<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+    ${frameworkBadge(lead.category)}
+    ${statusBadge(getLeadStatus(lead))}
+    <span class="badge badge-followup">Frist: ${fmtDateFull(dl)}</span>
+    <span style="font-size:12px;color:var(--text-secondary)">${acc?.name||''} &rarr; ${lead.email}</span>
+  </div>`;
+
+  bodyHTML+=`<div style="margin-bottom:8px;font-size:13px;color:var(--text-secondary)">
+    ${lead.sentAt?'Erstmail gesendet am '+new Date(lead.sentAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'Erstmail noch nicht gesendet'}
+  </div>`;
+
+  bodyHTML+=`<div style="display:flex;flex-direction:column;gap:0;margin-top:12px">`;
+
+  if(!lead.followups||!lead.followups.length){
+    bodyHTML+=`<div style="padding:24px;text-align:center;color:var(--text-tertiary)">Follow-ups werden geplant, sobald die Erstmail gesendet wird.</div>`;
+  } else {
+    lead.followups.forEach((fu,fi)=>{
+      const isDue=!fu.sent&&daysUntil(fu.dueDate)<=0;
+      const isNext=!fu.sent&&lead.followups.slice(0,fi).every(f=>f.sent);
+      const dLeft=daysUntil(fu.dueDate);
+      let statusIcon,statusColor,statusText;
+      if(fu.sent){statusIcon='✓';statusColor='var(--success)';statusText='Gesendet am '+new Date(fu.sentAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}
+      else if(isDue){statusIcon='●';statusColor='var(--warning)';statusText='Fällig seit '+fmtDateFull(fu.dueDate)}
+      else{statusIcon='○';statusColor='var(--text-tertiary)';statusText='Fällig am '+fmtDateFull(fu.dueDate)+' (in '+dLeft+' Tagen)'}
+
+      bodyHTML+=`<div style="display:flex;gap:12px;padding:14px 0;${fi<4?'border-bottom:1px solid var(--border)':''}">
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:24px;padding-top:2px">
+          <span style="color:${statusColor};font-size:16px;font-weight:700">${statusIcon}</span>
+          ${fi<4?`<div style="width:2px;flex:1;background:${fu.sent?'var(--success)':'var(--border)'};margin-top:4px"></div>`:''}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <strong style="font-size:13px">${fu.label}</strong>
+            <span style="font-size:12px;color:${statusColor}">${statusText}</span>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;max-height:${isNext||fu.sent?'none':'80px'};overflow:hidden;color:var(--text-secondary)">${fuTemplates[fi]}</div>
+          ${!fu.sent&&isNext?`<div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-sm" onclick="copyFollowup(${idx},${fi})">Kopieren</button>
+            <button class="btn btn-sm" onclick="mailtoFollowup(${idx},${fi})">E-Mail-App</button>
+            ${serverConnected?`<button class="btn btn-sm btn-success" onclick="directSendFollowup(${idx},${fi})">Direkt senden</button>`:''}
+            <button class="btn btn-sm btn-primary" onclick="markFollowupSent(${idx},${fi})">Als gesendet markieren</button>
+          </div>`:''}
+        </div>
+      </div>`;
+    });
+  }
+  bodyHTML+=`</div>`;
+
+  document.getElementById('modalBody').innerHTML=bodyHTML;
+  document.getElementById('modalFooter').innerHTML=`
+    <button class="btn" onclick="closeModal()">Schließen</button>
+    ${!['replied'].includes(lead.status)?`<button class="btn" onclick="markReplied(${idx});closeModal()">Antwort erhalten</button>`:''}`;
+  modal.classList.add('open');
+};
+
+window.markFollowupSent=function(idx,fi){
+  leads[idx].followups[fi].sent=true;
+  leads[idx].followups[fi].sentAt=new Date().toISOString();
+  persist();
+  const prog=getFollowupProgress(leads[idx]);
+  showToast(`${leads[idx].followups[fi].label} als gesendet markiert (${prog.done}/5)`);
+  openLeadDetail(idx);
+};
+
+window.copyFollowup=function(idx,fi){
+  const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+  const text=getFollowupTemplates(data,lead.lang||'de')[fi];
+  navigator.clipboard.writeText(text).then(()=>showToast('Follow-up in Zwischenablage kopiert'));
+};
+
+window.mailtoFollowup=function(idx,fi){
+  const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+  const text=getFollowupTemplates(data,lead.lang||'de')[fi];
+  const subject='Re: '+(isEN?'LinkedIn Convo with ':'LinkedIn Convo mit ')+lead.firstName+' '+lead.lastName;
+  window.open('mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text));
+};
+
+window.directSendFollowup=async function(idx,fi){
+  const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+  if(!acc)return showToast('Kein Account zugewiesen');
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc.name};
+  const text=getFollowupTemplates(data,lead.lang||'de')[fi];
+  const html=renderEmailHTML(text);
+  const subject='Re: '+(isEN?'LinkedIn Convo with ':'LinkedIn Convo mit ')+lead.firstName+' '+lead.lastName;
+  try{
+    const r=await fetch('/api/send',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({from:acc.email,to:lead.email,subject,html,text,senderName:acc.name})
+    });
+    const d=await r.json();
+    if(d.ok){
+      markFollowupSent(idx,fi);
+      showToast(`${lead.followups[fi].label} gesendet ✓`);
+    }else{showToast('Fehler: '+d.error)}
+  }catch(e){showToast('Server nicht erreichbar: '+e.message)}
 };
 
 // === TEMPLATES VIEW ===
@@ -1344,8 +1532,9 @@ window.directSend=async function(idx){
     const d=await r.json();
     if(d.ok){
       leads[idx].emailSent=true;leads[idx].status='sent';leads[idx].sentAt=new Date().toISOString();
+      scheduleFollowups(leads[idx]);
       persist();closeModal();
-      showToast(`E-Mail an ${lead.firstName} ${lead.lastName} gesendet ✓ (sichtbar in Apple Mail)`);
+      showToast(`E-Mail an ${lead.firstName} ${lead.lastName} gesendet ✓ — 5 Follow-ups geplant`);
       switchView('pipeline');
     }else{
       showToast('Fehler: '+d.error);
