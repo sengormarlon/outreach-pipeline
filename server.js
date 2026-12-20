@@ -170,6 +170,9 @@ app.post('/api/research', async (req, res) => {
 
   // Step 1: Fetch the company website
   let urlToFetch = website || '';
+  if (!urlToFetch && company) {
+    urlToFetch = company.toLowerCase().replace(/[^a-z0-9]/g, '') + '.de';
+  }
   if (urlToFetch && !urlToFetch.startsWith('http')) urlToFetch = 'https://' + urlToFetch;
 
   if (urlToFetch) {
@@ -195,7 +198,9 @@ app.post('/api/research', async (req, res) => {
         r.on('timeout', () => { r.destroy(); resolve(''); });
       });
 
+      console.log(`Research: Fetching ${urlToFetch}...`);
       const html = await fetchPage(urlToFetch);
+      console.log(`Research: Got ${html.length} bytes from ${urlToFetch}`);
       if (html) {
         const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const metaDesc = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([\s\S]*?)["']/i);

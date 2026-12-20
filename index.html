@@ -1099,18 +1099,33 @@ function openScreenshotModal(imgData){
     const f=document.getElementById('scFirst').value.trim();
     const l=document.getElementById('scLast').value.trim();
     if(!company&&!website&&!f){showToast('Erst Firma oder Name eingeben');return}
-    btn.textContent='Suche...';btn.disabled=true;
+    btn.textContent='\ud83d\udd0d Recherchiere...';btn.disabled=true;
+    const st=document.getElementById('ocrStatus');
+    if(st){st.style.background='#e3fafc';st.style.color='#0c8599';st.innerHTML='<strong>\ud83d\udd0d Website wird analysiert...</strong>'}
+    const t0=Date.now();
     try{
       const r=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,website,firstName:f,lastName:l})});
       if(r.ok){
         const data=await r.json();
+        const ms=Date.now()-t0;
         if(data.category) document.getElementById('scCat').value=data.category;
         if(data.companyName&&!company) document.getElementById('scCompany').value=data.companyName;
         if(data.website&&!website) document.getElementById('scWebsite').value=data.website;
-        const kw=data.matchedKeywords?.length?(' ('+data.matchedKeywords.slice(0,3).join(', ')+')'):''
-        showToast('Branche: '+(data.category==='it'?'IT/Software':data.category==='special'?'Spezialbranche':'B2B General')+kw);
+        const kwInfo=data.matchedKeywords?.length?' ['+data.matchedKeywords.slice(0,3).join(', ')+']':'';
+        const catName=data.category==='it'?'IT/Software':data.category==='special'?'Spezialbranche':'B2B General';
+        const timeInfo=' ('+(ms/1000).toFixed(1)+'s)';
+        if(data.category==='special'){
+          if(st){st.style.background='#fff3bf';st.style.color='#e67700';st.innerHTML='\u26a0\ufe0f <strong>Spezialbranche</strong>'+kwInfo+timeInfo+' \u2014 manuell pr\u00fcfen!'}
+        }else{
+          if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';st.innerHTML='\u2705 <strong>'+catName+'</strong>'+(data.sourceAnalyzed?' (Website analysiert)':'')+kwInfo+timeInfo}
+        }
+        showToast(catName+kwInfo);
+      }else{
+        if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';st.textContent='Server-Fehler bei Recherche'}
       }
-    }catch(e){}
+    }catch(e){
+      if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';st.textContent='Server nicht erreichbar \u2014 l\u00e4uft npm start?'}
+    }
     btn.textContent='Recherchieren';btn.disabled=false;
   });
 
@@ -1137,23 +1152,31 @@ function openScreenshotModal(imgData){
         if(langSel) langSel.value='en';
         found.push('Englisch');
       }
-      if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
-        st.textContent='Erkannt: '+found.join(', ')+' — Firma wird recherchiert...';}
+      if(st){st.style.background='#e3fafc';st.style.color='#0c8599';
+        st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 <strong>\ud83d\udd0d Firma wird recherchiert...</strong>';}
+      const researchStart=Date.now();
       const research=await doResearch(d.company,d.website,d.firstName,d.lastName);
+      const researchMs=Date.now()-researchStart;
       if(research){
-        if(research.category){document.getElementById('scCat').value=research.category;found.push('Branche')}
+        if(research.category){document.getElementById('scCat').value=research.category}
         if(research.companyName&&!d.company){document.getElementById('scCompany').value=research.companyName}
         if(research.website&&!d.website){document.getElementById('scWebsite').value=research.website}
-        const src=research.sourceAnalyzed?' (Website analysiert)':' (Keywords)';
+        const kwInfo=research.matchedKeywords?.length?' ['+research.matchedKeywords.slice(0,3).join(', ')+']':'';
+        const timeInfo=' ('+(researchMs/1000).toFixed(1)+'s)';
         if(research.category==='special'){
           if(st){st.style.background='#fff3bf';st.style.color='#e67700';
-            st.textContent='\u26a0\ufe0f Spezialbranche erkannt'+(research.matchedKeywords?.length?' ('+research.matchedKeywords[0]+')':'')+' — bitte manuell pr\u00fcfen!'}
+            st.innerHTML='\u26a0\ufe0f <strong>Spezialbranche</strong> erkannt'+kwInfo+timeInfo+' \u2014 bitte manuell pr\u00fcfen!'}
+        }else if(research.category==='it'){
+          if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
+            st.innerHTML='\u2705 <strong>IT/Software</strong> erkannt'+(research.sourceAnalyzed?' (Website analysiert)':'')+kwInfo+timeInfo}
         }else{
-          if(st) st.textContent='Erkannt: '+found.join(', ')+src+' — bitte pr\u00fcfen';
+          if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
+            st.innerHTML='\u2705 <strong>B2B General</strong> erkannt'+(research.sourceAnalyzed?' (Website analysiert)':'')+kwInfo+timeInfo}
         }
       }else{
-        if(d.category){document.getElementById('scCat').value=d.category;found.push('Branche')}
-        if(st) st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';
+        if(d.category){document.getElementById('scCat').value=d.category}
+        if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
+          st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 \u26a0\ufe0f Server nicht erreichbar, Branche aus Keywords';}
       }
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
@@ -1294,32 +1317,45 @@ window.copyEmailText=function(idx){
   }
 };
 
-window.openMailto=function(idx){
+function getEmailPlainText(idx){
   const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
   const isEN=lead.lang==='en';
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
-  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
-  const el=document.getElementById('emailBodyContent');
-  if(el){
-    const range=document.createRange();range.selectNodeContents(el);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
-    try{document.execCommand('copy')}catch{}
-    sel.removeAllRanges();
+  let text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
+  if(acc){
+    text+='\n\n---\n'+acc.name+'\n'+(acc.title||'').replace(/\n/g,'\n');
+    if(acc.phone) text+='\n'+acc.phone;
+    text+='\n'+acc.email;
+    if(acc.website) text+='\n'+acc.website;
+    if(acc.address) text+='\n'+acc.address;
   }
+  return text;
+}
+
+window.openMailto=function(idx){
+  const lead=leads[idx];
+  const isEN=lead.lang==='en';
+  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const body=getEmailPlainText(idx);
   const a=document.createElement('a');
-  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
   a.style.display='none';
   document.body.appendChild(a);
   a.click();
   setTimeout(()=>a.remove(),100);
-  showToast('✓ E-Mail kopiert — in Apple Mail mit Cmd+V einfügen');
+  showToast('E-Mail-App ge\u00f6ffnet mit Empf\u00e4nger, Betreff und Text');
 };
 
 window.openWebmail=function(idx){
-  copyEmailText(idx);
-  window.open('https://mail.ionos.de','_blank');
-  showToast('IONOS Webmail geöffnet — E-Mail ist in der Zwischenablage');
+  const lead=leads[idx];
+  const isEN=lead.lang==='en';
+  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const body=getEmailPlainText(idx);
+  navigator.clipboard.writeText(body).catch(()=>{});
+  const url='https://mail.ionos.de/appsuite/#!!&app=io.ox/mail&folder=default0/INBOX&to='+encodeURIComponent(lead.email)+'&subject='+encodeURIComponent(subject);
+  window.open(url,'_blank');
+  showToast('IONOS Webmail ge\u00f6ffnet \u2014 Empf\u00e4nger & Betreff vorausgef\u00fcllt, Text in Zwischenablage (Cmd+V)');
 };
 
 window.confirmSend=function(idx){
