@@ -969,7 +969,9 @@ async function extractFromScreenshot(imgData){
   const result={firstName:'',lastName:'',email:'',company:'',website:'',accountId:'',lang:'de'};
   if(typeof Tesseract==='undefined'){console.log('Tesseract not available');return result}
   try{
-    const {data:{text}} = await Tesseract.recognize(imgData,'deu+eng',{});
+    const ocrPromise=Tesseract.recognize(imgData,'deu+eng',{});
+    const timeoutPromise=new Promise((_,rej)=>setTimeout(()=>rej(new Error('OCR timeout')),12000));
+    const {data:{text}} = await Promise.race([ocrPromise,timeoutPromise]);
     const emailMatch=text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
     if(emailMatch){
       result.email=emailMatch[0];
@@ -979,33 +981,44 @@ async function extractFromScreenshot(imgData){
         result.company=domain.split('.')[0].charAt(0).toUpperCase()+domain.split('.')[0].slice(1);
       }
     }
+    const lowerText=text.toLowerCase();
+    const accountFullNames=[
+      {first:'patricia',last:'petalio',id:'acc1'},{first:'vinarose',last:'medina',id:'acc2'},
+      {first:'jhon',id:'acc3'},{first:'leslie',last:'marie',id:'acc4'},
+      {first:'zara',last:'frias',id:'acc5'},{first:'sengor',last:'souaga',id:'acc6'}
+    ];
+    for(const an of accountFullNames){
+      if(an.last&&lowerText.includes(an.first)&&lowerText.includes(an.last)){result.accountId=an.id;break}
+    }
+    if(!result.accountId){
+      for(const an of accountFullNames){
+        const greetingMatch=lowerText.match(new RegExp('(hallo|hi|hey|hello|dear|liebe[r]?)\\s+'+an.first,'i'));
+        if(greetingMatch){result.accountId=an.id;break}
+      }
+    }
+    if(!result.accountId){
+      for(const an of accountFullNames){
+        if(lowerText.includes(an.first+' ')){result.accountId=an.id;break}
+      }
+    }
+    const detectedAccFirst=result.accountId?accountFullNames.find(a=>a.id===result.accountId)?.first:'';
+    const detectedAccLast=result.accountId?accountFullNames.find(a=>a.id===result.accountId)?.last:'';
     const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
     for(const line of lines){
       const nameMatch=line.match(/^([A-ZÄÖÜ][a-zäöüß]+)\s+([A-ZÄÖÜ][a-zäöüß]+)$/);
       if(nameMatch&&!line.includes('@')&&!line.includes('http')&&!line.includes('www')){
-        result.firstName=nameMatch[1];
-        result.lastName=nameMatch[2];
-        break;
+        const f=nameMatch[1],l2=nameMatch[2];
+        if(detectedAccFirst&&f.toLowerCase()===detectedAccFirst) continue;
+        result.firstName=f;result.lastName=l2;break;
       }
     }
     if(!result.firstName){
-      for(const line of lines.slice(0,5)){
+      for(const line of lines.slice(0,8)){
         const parts=line.split(/\s+/).filter(p=>p.length>1&&/^[A-ZÄÖÜ]/.test(p)&&!/[@.\/:]/.test(p));
         if(parts.length===2&&parts[0].length>2&&parts[1].length>2){
-          result.firstName=parts[0];
-          result.lastName=parts[1];
-          break;
+          if(detectedAccFirst&&parts[0].toLowerCase()===detectedAccFirst) continue;
+          result.firstName=parts[0];result.lastName=parts[1];break;
         }
-      }
-    }
-    const lowerText=text.toLowerCase();
-    const accountNames=['patricia','vinarose','jhon','leslie','zara','sengor'];
-    for(const name of accountNames){
-      const greetingMatch=lowerText.match(new RegExp('(hallo|hi|hey|hello|dear|liebe[r]?)\\s+'+name,'i'));
-      if(greetingMatch){
-        const acc=accounts.find(a=>a.name.toLowerCase().includes(name));
-        if(acc) result.accountId=acc.id;
-        break;
       }
     }
     const enWords=['thank','thanks','hi ','hello','please','would','could','let me know','services','interested','looking forward','reach out','connect','networking'];
@@ -1077,12 +1090,17 @@ function openScreenshotModal(imgData){
       }
       if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
         st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
+      if(d.firstName&&d.lastName&&!d.company){
+        const q=encodeURIComponent(d.firstName+' '+d.lastName+' LinkedIn Unternehmen');
+        window.open('https://www.google.com/search?q='+q,'_blank');
+        if(st) st.textContent+=' | Google-Recherche ge\u00f6ffnet';
+      }
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
-        st.textContent=typeof Tesseract==='undefined'?'OCR nicht verfügbar — bitte manuell eingeben':'Konnte keine Daten erkennen — bitte manuell eingeben';}
+        st.textContent=typeof Tesseract==='undefined'?'OCR nicht verf\u00fcgbar — bitte manuell eingeben':'Konnte keine Daten erkennen — bitte manuell eingeben';}
     }
   }).catch(e=>{
-    console.log('OCR failed:',e);
+    console.log('OCR error/timeout:',e);
     const st=document.getElementById('ocrStatus');
     if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
       st.textContent='Texterkennung fehlgeschlagen — bitte manuell eingeben';}
