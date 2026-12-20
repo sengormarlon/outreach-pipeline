@@ -1222,15 +1222,21 @@ window.openMailto=function(idx){
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
   const isEN=lead.lang==='en';
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
-  const text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const el=document.getElementById('emailBodyContent');
+  if(el){
+    const range=document.createRange();range.selectNodeContents(el);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    try{document.execCommand('copy')}catch{}
+    sel.removeAllRanges();
+  }
   const a=document.createElement('a');
-  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
+  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
   a.style.display='none';
   document.body.appendChild(a);
   a.click();
   setTimeout(()=>a.remove(),100);
-  showToast('E-Mail-App wird geöffnet...');
+  showToast('✓ E-Mail kopiert — in Apple Mail mit Cmd+V einfügen');
 };
 
 window.openWebmail=function(idx){
