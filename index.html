@@ -968,6 +968,7 @@ function handleFiles(files){
 
 async function extractFromScreenshot(imgData){
   const result={firstName:'',lastName:'',email:'',company:'',website:'',accountId:'',lang:'de'};
+  if(typeof Tesseract==='undefined'){console.log('Tesseract not available');return result}
   try{
     const {data:{text}} = await Tesseract.recognize(imgData,'deu+eng',{});
     const emailMatch=text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
@@ -1079,8 +1080,13 @@ function openScreenshotModal(imgData){
         st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
-        st.textContent='Konnte keine Daten erkennen — bitte manuell eingeben';}
+        st.textContent=typeof Tesseract==='undefined'?'OCR nicht verfügbar — bitte manuell eingeben':'Konnte keine Daten erkennen — bitte manuell eingeben';}
     }
+  }).catch(e=>{
+    console.log('OCR failed:',e);
+    const st=document.getElementById('ocrStatus');
+    if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
+      st.textContent='Texterkennung fehlgeschlagen — bitte manuell eingeben';}
   });
 
   document.getElementById('scSubmit').addEventListener('click',()=>{
@@ -1227,7 +1233,10 @@ window.openMailto=function(idx){
   }else{
     navigator.clipboard.writeText(text).catch(()=>{});
   }
-  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  const mailtoUrl='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  try{window.top.location.href=mailtoUrl}catch{
+    const a=document.createElement('a');a.href=mailtoUrl;a.target='_blank';a.click();
+  }
   showToast('E-Mail kopiert — in der Mail-App mit Cmd+V einfügen');
 };
 
@@ -1352,7 +1361,10 @@ window.mailtoFollowup=function(idx,fi){
   const text=getFollowupTemplates(data,lead.lang||'de')[fi];
   navigator.clipboard.writeText(text).catch(()=>{});
   const subject='Re: '+(isEN?'LinkedIn Convo with ':'LinkedIn Convo mit ')+lead.firstName+' '+lead.lastName;
-  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  const mailtoUrl='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  try{window.top.location.href=mailtoUrl}catch{
+    const a=document.createElement('a');a.href=mailtoUrl;a.target='_blank';a.click();
+  }
   showToast('Follow-up kopiert — in der Mail-App mit Cmd+V einfügen');
 };
 
