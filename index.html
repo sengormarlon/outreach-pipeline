@@ -966,14 +966,13 @@ function handleFiles(files){
 }
 
 function autoDetectCategory(company,website){
-  const text=(company+' '+website).toLowerCase();
-  const specialWords=['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','healthtech','greentech','cleantech','pflege','insurance','versicherung','finanz','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl'];
-  const itWords=['software','tech','it','digital','cloud','data','cyber','app','web','saas','ai','code','dev','hosting','server','platform','system','automat','robot','iot','ki','intelligence','computing','network','api'];
-  let specialScore=0,itScore=0;
-  for(const w of specialWords) if(text.includes(w)) specialScore++;
-  for(const w of itWords) if(text.includes(w)) itScore++;
-  if(specialScore>0&&specialScore>=itScore) return 'special';
-  if(itScore>0) return 'it';
+  const name=(company+' '+website).toLowerCase();
+  const b2bWords=['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','hr','recruiting','training','coaching','management','strategie','strategy','kommunikation','design','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
+  const specialWords=['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','healthtech','greentech','cleantech','pflege','insurance','versicherung','finanz','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
+  const itWords=['software','tech','digital','cloud','data','cyber','saas','ai','code','dev','hosting','platform','automat','robot','iot','intelligence','computing'];
+  for(const w of b2bWords) if(name.includes(w)) return 'b2b';
+  for(const w of specialWords) if(name.includes(w)) return 'special';
+  for(const w of itWords) if(name.includes(w)) return 'it';
   return 'b2b';
 }
 
@@ -1015,12 +1014,15 @@ async function extractFromScreenshot(imgData){
     }
     const detectedAccFirst=result.accountId?accountFullNames.find(a=>a.id===result.accountId)?.first:'';
     const detectedAccLast=result.accountId?accountFullNames.find(a=>a.id===result.accountId)?.last:'';
+    const skipWords=['beste','besten','liebe','lieber','liebes','freundliche','freundlichen','freundlicher','herzliche','herzlichen','viele','vielen','mit','mfg','regards','best','kind','sincerely','cheers','grüße','gruesse','dank','danke','thema','kein','active','mobile','online','offline','message','write','new','ago','today','yesterday','reply','send','seen','delivered','typing','stunden','minuten','tage','pm','am'];
+    const isSkipWord=w=>skipWords.includes(w.toLowerCase());
     const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
     for(const line of lines){
       const nameMatch=line.match(/^([A-ZÄÖÜ][a-zäöüß]+)\s+([A-ZÄÖÜ][a-zäöüß]+)$/);
       if(nameMatch&&!line.includes('@')&&!line.includes('http')&&!line.includes('www')){
         const f=nameMatch[1],l2=nameMatch[2];
         if(detectedAccFirst&&f.toLowerCase()===detectedAccFirst) continue;
+        if(isSkipWord(f)||isSkipWord(l2)) continue;
         result.firstName=f;result.lastName=l2;break;
       }
     }
@@ -1029,6 +1031,7 @@ async function extractFromScreenshot(imgData){
         const parts=line.split(/\s+/).filter(p=>p.length>1&&/^[A-ZÄÖÜ]/.test(p)&&!/[@.\/:]/.test(p));
         if(parts.length===2&&parts[0].length>2&&parts[1].length>2){
           if(detectedAccFirst&&parts[0].toLowerCase()===detectedAccFirst) continue;
+          if(isSkipWord(parts[0])||isSkipWord(parts[1])) continue;
           result.firstName=parts[0];result.lastName=parts[1];break;
         }
       }

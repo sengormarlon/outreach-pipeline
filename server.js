@@ -155,8 +155,9 @@ app.post('/api/research', async (req, res) => {
   }
 
   const result = { category: 'b2b', companyName: company || '', website: website || '', description: '' };
+  const b2bWords = ['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','hr','recruiting','training','coaching','management','strategie','strategy','kommunikation','design','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
   const specialWords = ['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','audit','kanzlei','recht','legal','anwalt','notar'];
-  const itWords = ['software','tech','digital','cloud','data','cyber','app ','saas','ai ','artificial','code','developer','hosting','server','platform','automat','robot','iot',' ki ','intelligence','computing','machine learning','startup','analytics'];
+  const itWords = ['software','tech','digital','cloud','data','cyber','saas','artificial','code','developer','hosting','platform','automat','robot','iot','intelligence','computing','machine learning','analytics'];
 
   let pageText = '';
 
@@ -210,27 +211,32 @@ app.post('/api/research', async (req, res) => {
     }
   }
 
-  // Step 2: Analyze text
-  const allText = (pageText + ' ' + (company || '') + ' ' + (website || '')).toLowerCase();
-  let specialScore = 0, itScore = 0;
-  const matchedSpecial = [], matchedIt = [];
-  for (const w of specialWords) {
-    if (allText.includes(w)) { specialScore++; matchedSpecial.push(w); }
-  }
-  for (const w of itWords) {
-    if (allText.includes(w.trim())) { itScore++; matchedIt.push(w.trim()); }
+  // Step 2: Check company name/domain first (strongest signal)
+  const nameText = ((company || '') + ' ' + (website || '')).toLowerCase();
+  let nameCategory = '';
+  const matchedKeywords = [];
+  for (const w of b2bWords) { if (nameText.includes(w)) { nameCategory = 'b2b'; matchedKeywords.push(w); break; } }
+  if (!nameCategory) { for (const w of specialWords) { if (nameText.includes(w)) { nameCategory = 'special'; matchedKeywords.push(w); break; } } }
+  if (!nameCategory) { for (const w of itWords) { if (nameText.includes(w)) { nameCategory = 'it'; matchedKeywords.push(w); break; } } }
+
+  if (nameCategory) {
+    result.category = nameCategory;
+  } else if (pageText) {
+    // Step 3: Analyze website content only if company name gave no signal
+    for (const w of b2bWords) { if (pageText.includes(w)) { result.category = 'b2b'; matchedKeywords.push(w); break; } }
+    if (matchedKeywords.length === 0) {
+      let specialScore = 0, itScore = 0;
+      for (const w of specialWords) { if (pageText.includes(w)) { specialScore++; matchedKeywords.push(w); } }
+      for (const w of itWords) { if (pageText.includes(w)) { itScore++; } }
+      if (specialScore > 0 && specialScore >= itScore) result.category = 'special';
+      else if (itScore > 0) result.category = 'it';
+    }
   }
 
-  if (specialScore > 0 && specialScore >= itScore) {
-    result.category = 'special';
-  } else if (itScore > 0) {
-    result.category = 'it';
-  }
-
-  result.matchedKeywords = result.category === 'special' ? matchedSpecial : result.category === 'it' ? matchedIt : [];
+  result.matchedKeywords = matchedKeywords.slice(0, 5);
   result.sourceAnalyzed = pageText.length > 0;
 
-  console.log(`Research: ${company || website} → ${result.category} (special:${specialScore} it:${itScore}) ${result.sourceAnalyzed ? '(website analyzed)' : '(keywords only)'}`);
+  console.log(`Research: ${company || website} → ${result.category} [${nameCategory ? 'name' : pageText ? 'website' : 'default'}] (${matchedKeywords.join(', ') || 'none'})`);
   res.json(result);
 });
 
