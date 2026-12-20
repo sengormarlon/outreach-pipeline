@@ -155,24 +155,31 @@ app.post('/api/research', async (req, res) => {
   }
 
   const result = { category: 'b2b', companyName: company || '', website: website || '', description: '' };
-  const b2bWords = ['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','hr','recruiting','training','coaching','management','strategie','strategy','kommunikation','design','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
-  const specialWords = ['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','audit','kanzlei','recht','legal','anwalt','notar'];
-  const itWords = ['software','tech','digital','cloud','data','cyber','saas','artificial','code','developer','hosting','platform','automat','robot','iot','intelligence','computing','machine learning','analytics'];
+
+  // IT = builds/sells software, tech products, SaaS, AI tools, platforms
+  const itNameWords = ['software','saas','tech','cloud','cyber','hosting','devops','app','code'];
+  const itPageWords = ['software','saas','cloud','api','developer','sdk','github','deploy','app store','download','sign up','free trial','demo','pricing','integration','plugin','dashboard','analytics','machine learning','artificial intelligence','deep learning','neural','algorithm','kubernetes','docker','microservice','devops','repository','open source','source code'];
+  // Special = industries that need MANUAL review (energy, medical, finance, insurance, legal, etc.)
+  const specialWords = ['energy','energie','solar','wind','strom','power','grid','photovoltai','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','banking','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
+  // B2B General = consulting, agency, marketing, training, services
+  const b2bNameWords = ['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','recruiting','training','coaching','kommunikation','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
 
   let pageText = '';
+  let pageTitle = '';
+  let pageDesc = '';
 
-  // Step 1: Try to fetch website
-  let urlToFetch = website || (company ? company.toLowerCase().replace(/\s+/g, '') + '.de' : '');
+  // Step 1: Fetch the company website
+  let urlToFetch = website || '';
   if (urlToFetch && !urlToFetch.startsWith('http')) urlToFetch = 'https://' + urlToFetch;
 
   if (urlToFetch) {
     try {
       const https = require('https');
-      const http = require('http');
-      const fetchPage = (url, redirects = 0) => new Promise((resolve, reject) => {
+      const http2 = require('http');
+      const fetchPage = (url, redirects = 0) => new Promise((resolve) => {
         if (redirects > 3) return resolve('');
-        const mod = url.startsWith('https') ? https : http;
-        const req = mod.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (resp) => {
+        const mod = url.startsWith('https') ? https : http2;
+        const r = mod.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' } }, (resp) => {
           if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
             let loc = resp.headers.location;
             if (loc.startsWith('/')) loc = new URL(url).origin + loc;
@@ -184,8 +191,8 @@ app.post('/api/research', async (req, res) => {
           resp.on('end', () => resolve(body));
           resp.on('error', () => resolve(''));
         });
-        req.on('error', () => resolve(''));
-        req.on('timeout', () => { req.destroy(); resolve(''); });
+        r.on('error', () => resolve(''));
+        r.on('timeout', () => { r.destroy(); resolve(''); });
       });
 
       const html = await fetchPage(urlToFetch);
@@ -193,17 +200,13 @@ app.post('/api/research', async (req, res) => {
         const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const metaDesc = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([\s\S]*?)["']/i);
         const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-        const bodyText = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 5000);
+        const bodyClean = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 8000);
 
-        pageText = [
-          titleMatch ? titleMatch[1] : '',
-          metaDesc ? metaDesc[1] : '',
-          h1Match ? h1Match[1] : '',
-          bodyText
-        ].join(' ').toLowerCase();
+        pageTitle = titleMatch ? titleMatch[1].trim() : '';
+        pageDesc = metaDesc ? metaDesc[1].trim() : '';
+        pageText = [pageTitle, pageDesc, h1Match ? h1Match[1] : '', bodyClean].join(' ').toLowerCase();
 
-        if (titleMatch) result.description = titleMatch[1].trim();
-        if (metaDesc) result.description = metaDesc[1].trim();
+        result.description = pageDesc || pageTitle;
         result.website = urlToFetch.replace(/^https?:\/\//, '').replace(/\/$/, '');
       }
     } catch (e) {
@@ -211,32 +214,51 @@ app.post('/api/research', async (req, res) => {
     }
   }
 
-  // Step 2: Check company name/domain first (strongest signal)
+  // Step 2: Determine category
   const nameText = ((company || '') + ' ' + (website || '')).toLowerCase();
-  let nameCategory = '';
   const matchedKeywords = [];
-  for (const w of b2bWords) { if (nameText.includes(w)) { nameCategory = 'b2b'; matchedKeywords.push(w); break; } }
-  if (!nameCategory) { for (const w of specialWords) { if (nameText.includes(w)) { nameCategory = 'special'; matchedKeywords.push(w); break; } } }
-  if (!nameCategory) { for (const w of itWords) { if (nameText.includes(w)) { nameCategory = 'it'; matchedKeywords.push(w); break; } } }
 
-  if (nameCategory) {
-    result.category = nameCategory;
-  } else if (pageText) {
-    // Step 3: Analyze website content only if company name gave no signal
-    for (const w of b2bWords) { if (pageText.includes(w)) { result.category = 'b2b'; matchedKeywords.push(w); break; } }
-    if (matchedKeywords.length === 0) {
-      let specialScore = 0, itScore = 0;
-      for (const w of specialWords) { if (pageText.includes(w)) { specialScore++; matchedKeywords.push(w); } }
-      for (const w of itWords) { if (pageText.includes(w)) { itScore++; } }
-      if (specialScore > 0 && specialScore >= itScore) result.category = 'special';
-      else if (itScore > 0) result.category = 'it';
+  // Priority 1: Company name contains clear B2B indicator
+  let decided = false;
+  for (const w of b2bNameWords) {
+    if (nameText.includes(w)) { result.category = 'b2b'; matchedKeywords.push(w + ' (Firmenname)'); decided = true; break; }
+  }
+  // Priority 2: Company name contains special industry
+  if (!decided) {
+    for (const w of specialWords) {
+      if (nameText.includes(w)) { result.category = 'special'; matchedKeywords.push(w + ' (Firmenname)'); decided = true; break; }
     }
+  }
+  // Priority 3: Company name contains IT indicator
+  if (!decided) {
+    for (const w of itNameWords) {
+      if (nameText.includes(w)) { result.category = 'it'; matchedKeywords.push(w + ' (Firmenname)'); decided = true; break; }
+    }
+  }
+  // Priority 4: Analyze the actual website content
+  if (!decided && pageText) {
+    // Count matches in each category from website text
+    let itScore = 0, specialScore = 0, b2bScore = 0;
+    const itMatched = [], specialMatched = [], b2bMatched = [];
+    for (const w of itPageWords) { if (pageText.includes(w)) { itScore++; if (itMatched.length < 3) itMatched.push(w); } }
+    for (const w of specialWords) { if (pageText.includes(w)) { specialScore++; if (specialMatched.length < 3) specialMatched.push(w); } }
+    for (const w of b2bNameWords) { if (pageText.includes(w)) { b2bScore++; if (b2bMatched.length < 3) b2bMatched.push(w); } }
+
+    // IT needs strong signal (>=3 IT-specific words on the page like "api", "sdk", "deploy")
+    if (itScore >= 3 && itScore > specialScore && itScore > b2bScore) {
+      result.category = 'it'; matchedKeywords.push(...itMatched.map(w => w + ' (Website)'));
+    } else if (specialScore > 0 && specialScore >= b2bScore) {
+      result.category = 'special'; matchedKeywords.push(...specialMatched.map(w => w + ' (Website)'));
+    } else if (b2bScore > 0) {
+      result.category = 'b2b'; matchedKeywords.push(...b2bMatched.map(w => w + ' (Website)'));
+    }
+    // else stays 'b2b' (default = B2B General)
   }
 
   result.matchedKeywords = matchedKeywords.slice(0, 5);
   result.sourceAnalyzed = pageText.length > 0;
 
-  console.log(`Research: ${company || website} → ${result.category} [${nameCategory ? 'name' : pageText ? 'website' : 'default'}] (${matchedKeywords.join(', ') || 'none'})`);
+  console.log(`Research: ${company || website} → ${result.category} [${decided ? 'name' : pageText ? 'website' : 'default'}] keywords: ${matchedKeywords.join(', ') || 'none'}`);
   res.json(result);
 });
 

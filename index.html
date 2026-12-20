@@ -967,12 +967,12 @@ function handleFiles(files){
 
 function autoDetectCategory(company,website){
   const name=(company+' '+website).toLowerCase();
-  const b2bWords=['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','hr','recruiting','training','coaching','management','strategie','strategy','kommunikation','design','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
-  const specialWords=['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','healthtech','greentech','cleantech','pflege','insurance','versicherung','finanz','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
-  const itWords=['software','tech','digital','cloud','data','cyber','saas','ai','code','dev','hosting','platform','automat','robot','iot','intelligence','computing'];
-  for(const w of b2bWords) if(name.includes(w)) return 'b2b';
+  const b2bNameWords=['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','recruiting','training','coaching','kommunikation','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
+  const specialWords=['energy','energie','solar','wind','strom','power','grid','photovoltai','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','banking','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
+  const itNameWords=['software','saas','tech','cloud','cyber','hosting','devops','app','code'];
+  for(const w of b2bNameWords) if(name.includes(w)) return 'b2b';
   for(const w of specialWords) if(name.includes(w)) return 'special';
-  for(const w of itWords) if(name.includes(w)) return 'it';
+  for(const w of itNameWords) if(name.includes(w)) return 'it';
   return 'b2b';
 }
 
@@ -1145,7 +1145,12 @@ function openScreenshotModal(imgData){
         if(research.companyName&&!d.company){document.getElementById('scCompany').value=research.companyName}
         if(research.website&&!d.website){document.getElementById('scWebsite').value=research.website}
         const src=research.sourceAnalyzed?' (Website analysiert)':' (Keywords)';
-        if(st) st.textContent='Erkannt: '+found.join(', ')+src+' — bitte pr\u00fcfen';
+        if(research.category==='special'){
+          if(st){st.style.background='#fff3bf';st.style.color='#e67700';
+            st.textContent='\u26a0\ufe0f Spezialbranche erkannt'+(research.matchedKeywords?.length?' ('+research.matchedKeywords[0]+')':'')+' — bitte manuell pr\u00fcfen!'}
+        }else{
+          if(st) st.textContent='Erkannt: '+found.join(', ')+src+' — bitte pr\u00fcfen';
+        }
       }else{
         if(d.category){document.getElementById('scCat').value=d.category;found.push('Branche')}
         if(st) st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';
