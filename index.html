@@ -865,7 +865,7 @@ function renderNewLead(){
       </div>
       <div class="form-group"><label class="form-label">E-Mail des Interessenten</label><input class="form-input" id="fEmail" type="email" placeholder="c.weller@bekatec.de"></div>
       <div class="form-group"><label class="form-label">Account (Absender)</label>
-        <select class="form-input" id="fAccount">${accounts.map(a=>`<option value="${a.id}">${a.name} (${a.email})</option>`).join('')}</select>
+        <select class="form-input" id="fAccount">${accounts.map(a=>`<option value="${a.id}"${a.id==='acc6'?' selected':''}>${a.name} (${a.email})</option>`).join('')}</select>
       </div>
       <div class="form-group">
         <label class="form-label">Branche / Framework</label>
@@ -1036,8 +1036,8 @@ function openScreenshotModal(imgData){
     </div>
     <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="scEmail" type="email"><div class="form-hint">Muss manuell eingegeben werden</div></div>
     <div class="form-group"><label class="form-label">Account (Absender)</label>
-      <select class="form-input" id="scAccount">${accounts.map(a=>`<option value="${a.id}">${a.name} (${a.email})</option>`).join('')}</select>
-      <div class="form-hint">Welche Mitarbeiterin hat den Screenshot geschickt?</div>
+      <select class="form-input" id="scAccount">${accounts.map(a=>`<option value="${a.id}"${a.id==='acc6'?' selected':''}>${a.name} (${a.email})</option>`).join('')}</select>
+      <div class="form-hint">Standard: Sengor — wird automatisch erkannt wenn im Screenshot ein Name steht</div>
     </div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Branche</label>
@@ -1219,7 +1219,7 @@ window.openMailto=function(idx){
   const text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const mailto='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
-  window.open(mailto,'_blank');
+  location.href=mailto;
   showToast('E-Mail-App wird geöffnet...');
 };
 
@@ -1343,7 +1343,7 @@ window.mailtoFollowup=function(idx,fi){
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
   const text=getFollowupTemplates(data,lead.lang||'de')[fi];
   const subject='Re: '+(isEN?'LinkedIn Convo with ':'LinkedIn Convo mit ')+lead.firstName+' '+lead.lastName;
-  window.open('mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text));
+  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
 };
 
 window.directSendFollowup=async function(idx,fi){
