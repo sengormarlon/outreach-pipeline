@@ -965,8 +965,20 @@ function handleFiles(files){
   }
 }
 
+function autoDetectCategory(company,website){
+  const text=(company+' '+website).toLowerCase();
+  const specialWords=['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','healthtech','greentech','cleantech','pflege','insurance','versicherung','finanz','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl'];
+  const itWords=['software','tech','it','digital','cloud','data','cyber','app','web','saas','ai','code','dev','hosting','server','platform','system','automat','robot','iot','ki','intelligence','computing','network','api'];
+  let specialScore=0,itScore=0;
+  for(const w of specialWords) if(text.includes(w)) specialScore++;
+  for(const w of itWords) if(text.includes(w)) itScore++;
+  if(specialScore>0&&specialScore>=itScore) return 'special';
+  if(itScore>0) return 'it';
+  return 'b2b';
+}
+
 async function extractFromScreenshot(imgData){
-  const result={firstName:'',lastName:'',email:'',company:'',website:'',accountId:'',lang:'de'};
+  const result={firstName:'',lastName:'',email:'',company:'',website:'',accountId:'',lang:'de',category:''};
   if(typeof Tesseract==='undefined'){console.log('Tesseract not available');return result}
   try{
     const ocrPromise=Tesseract.recognize(imgData,'deu+eng',{});
@@ -1027,6 +1039,7 @@ async function extractFromScreenshot(imgData){
     for(const w of enWords) if(lowerText.includes(w)) enScore++;
     for(const w of deWords) if(lowerText.includes(w)) deScore++;
     if(enScore>deScore&&enScore>=2) result.lang='en';
+    if(result.company||result.website) result.category=autoDetectCategory(result.company,result.website);
   }catch(e){console.log('OCR error:',e)}
   return result;
 }
@@ -1094,6 +1107,7 @@ function openScreenshotModal(imgData){
       if(d.company){document.getElementById('scCompany').value=d.company;found.push('Firma')}
       if(d.website) document.getElementById('scWebsite').value=d.website;
       if(d.accountId){document.getElementById('scAccount').value=d.accountId;found.push('Absender')}
+      if(d.category){document.getElementById('scCat').value=d.category;found.push('Branche')}
       if(d.lang==='en'){
         const langSel=document.getElementById('scLang');
         if(langSel) langSel.value='en';
