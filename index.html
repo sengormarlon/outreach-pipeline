@@ -1218,9 +1218,17 @@ window.openMailto=function(idx){
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
   const text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
-  const mailto='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
-  location.href=mailto;
-  showToast('E-Mail-App wird geöffnet...');
+  const el=document.getElementById('emailBodyContent');
+  if(el){
+    const range=document.createRange();range.selectNodeContents(el);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    try{document.execCommand('copy')}catch{}
+    sel.removeAllRanges();
+  }else{
+    navigator.clipboard.writeText(text).catch(()=>{});
+  }
+  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  showToast('E-Mail kopiert — in der Mail-App mit Cmd+V einfügen');
 };
 
 window.openWebmail=function(idx){
@@ -1342,8 +1350,10 @@ window.mailtoFollowup=function(idx,fi){
   const isEN=lead.lang==='en';
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
   const text=getFollowupTemplates(data,lead.lang||'de')[fi];
+  navigator.clipboard.writeText(text).catch(()=>{});
   const subject='Re: '+(isEN?'LinkedIn Convo with ':'LinkedIn Convo mit ')+lead.firstName+' '+lead.lastName;
-  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
+  location.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject);
+  showToast('Follow-up kopiert — in der Mail-App mit Cmd+V einfügen');
 };
 
 window.directSendFollowup=async function(idx,fi){
