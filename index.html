@@ -229,6 +229,7 @@ tr:hover td{background:var(--accent-light)}
 <script>
 // === CONSTANTS ===
 const MONTHS_SHORT = ['Jan','Feb','M\u00e4rz','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MONTHS_SHORT_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const COMPANY_SUFFIXES = /\s*(&\s*Co\.?\s*KG|GmbH\s*&\s*Co\.?\s*KG|GmbH|mbH|AG|SE|e\.?\s*V\.|UG|KG|OHG|Inc\.?|Ltd\.?|LLC|Corp\.?|S\.?A\.?|B\.?V\.?|PLC)\s*\.?\s*$/gi;
 
 // === DATA ===
@@ -316,6 +317,11 @@ function fmtDate(d){
   return dt.getDate()+'.'+(dt.getMonth()+1)+'.';
 }
 
+function fmtDateEN(d){
+  const dt=d instanceof Date?d:new Date(d);
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return months[dt.getMonth()]+' '+dt.getDate();
+}
 function fmtDateFull(d){
   const dt=d instanceof Date?d:new Date(d);
   return dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'});
@@ -328,6 +334,13 @@ function daysUntil(iso){
 }
 
 function todayISO(){return new Date().toISOString().split('T')[0]}
+
+function getLaunchMonthEN(){
+  const now=new Date();
+  let m=now.getMonth()-2, y=now.getFullYear();
+  if(m<0){m+=12;y--}
+  return MONTHS_SHORT_EN[m]+" "+String(y).slice(-2)+"'";
+}
 
 // === FRAMEWORK TEMPLATES ===
 function getFrameworkIT(d){
@@ -478,6 +491,159 @@ Gib mir gerne einmal Bescheid, dann w\u00fcrde ich dir unser B2B-Videoangebot zu
 Falls du noch Fragen hast, schreib mir gerne oder wir sprechen pers\u00f6nlich :-)
 
 Animierte Gr\u00fc\u00dfe!
+
+${d.senderName?d.senderName.split(' ')[0]:''}`;
+}
+
+// === ENGLISH FRAMEWORK TEMPLATES ===
+function getFrameworkIT_EN(d){
+return `Hi ${d.firstName},
+thanks again for our LinkedIn chat! :-)
+
+Below you\u2019ll find samples, pricing, timeline and process. Should be a great match, as we specialize in B2B videos for IT/Software/Tech. Especially with ${d.companyShort}\u2019s more complex offering, it makes sense so prospects quickly understand what you do, the benefits they get, and why they should choose you.
+
+We\u2019re also currently running a limited-time B2B special offer (until ${d.deadline}) for the launch of our new AI formats.
+
+Why a B2B Explainer Video?
+
+\u2022 Average attention span is 8 sec. (statistically proven)
+\u2022 Texts are barely read (only 21% of text content on average)
+\u2022 Visual differentiation from competitors (+ higher prices possible)!
+\u2022 More qualified inquiries (prospects know exactly what it\u2019s about)
+\u2022 Save time, stop repeating yourself (24/7 sales rep)!
+
+
+Video Samples (Best-performing format):
+(1st block: Icon-Based, 2nd: AI-Animations, 3rd: Screen Animations)
+
+1. - https://drive.google.com/drive/folders/19ZnD4Zja59PIIZowemk9VuptodOSWwPe?usp=sharing
+
+2. - https://drive.google.com/drive/folders/1ghszv7qc7_2s-QY0D_atg5BFTs4CK04V?usp=sharing
+
+3. - https://drive.google.com/drive/folders/1t7g-TVrUVKxitnpA3LRYcPAkSl9lTNoi?usp=sharing
+
+\ud83d\udccc All explainer videos are 100% customizable to your corporate design, colors, fonts, and ideas/preferences.
+
+Video production time: avg. 2 - 4 weeks
+Your time investment: avg. 4 - 6 hrs (minimal effort)
+
+Process (0% risk \u2014 no upfront payment required. You pay after approval of deliverables 1 + 2. Revisions are included until it\u2019s perfect! Otherwise, no payment is due.)
+
+Order confirmation \u2192 short video checklist \u2192 script & storyboard \u2192 approval (50% payment) \u2192 voice-over & animation \u2192 final approval (remaining 50%).
+
+Current limited-time B2B video offer
+(since we launched new AI formats in ${d.launchMonth}. Until ${d.deadline})
+
+\u201cAI-Animations\u201d
+
+\u2022 max. 45 sec. = \u20ac1,850.00 (net) instead of \u20ac3,450.00
+\u2022 max. 70 sec. = \u20ac2,250.00 (net) instead of \u20ac3,850.00
+
+
+\u201cCustomized\u201d
+
+\u2022 max. 30 sec. \u201cCustomized\u201d = \u20ac1,600.00 (net) instead of \u20ac2,800.00
+\u2022 max. 45 sec. \u201cCustomized\u201d = \u20ac2,400.00 (net) instead of \u20ac3,800.00
+\u2022 max. 70 sec. \u201cCustomized\u201d = \u20ac3,400.00 (net) instead of \u20ac4,800.00
+
+
+All videos include: Script, Voice Over, Storyboard (illustrated scenes), Animation, SFX (Sound Effects), free revisions until it\u2019s perfect!
+
+\u2014
+Video Length Info
+My recommendation: For more complex B2B offerings, 30 - 70 sec. is usually ideal to convincingly present the problem, solution, and concrete customer benefit.
+
+If a shorter video length results during scriptwriting, we\u2019ll fairly adjust the price to the lower tier!
+\u2014
+
++ Exclusively for B2B video clients: you get the B2B Lead Guide for free (instead of \u20ac686). Here we show you how to:
+- create a \u201cno-brainer\u201d B2B offer!
+- use your B2B explainer video profitably!
+- optimize your website for maximum conversions!
+
+\u2014
+Since we take on every project at our own risk, we can only accept a limited number of new projects per month.
+
+Just let me know, and I\u2019ll send you our B2B video proposal, which you can accept or decline. If it\u2019s a fit, I\u2019ll send you our B2B video checklist.
+If you have any questions, feel free to reach out or we can chat personally :-)
+
+Animated Greetings!
+
+${d.senderName?d.senderName.split(' ')[0]:''}`;
+}
+
+function getFrameworkB2B_EN(d){
+return `Hi ${d.firstName},
+thanks again for our LinkedIn chat! :-)
+
+Below you\u2019ll find samples, pricing, timeline and process. Should be a great match, as we specialize in videos for complex B2B services. Especially with ${d.companyShort}\u2019s more complex offering, it makes sense so prospects quickly understand what you do, the benefits they get, and why they should choose you.
+
+We\u2019re also currently running a limited-time B2B special offer (until ${d.deadline}) for the launch of our new AI formats.
+
+Why a B2B Explainer Video?
+
+\u2022 Average attention span is 8 sec. (statistically proven)
+\u2022 Texts are barely read (only 21% of text content on average)
+\u2022 Visual differentiation from competitors (+ higher prices possible)!
+\u2022 More qualified inquiries (prospects know exactly what it\u2019s about)
+\u2022 Save time, stop repeating yourself (24/7 sales rep)!
+
+
+Video Samples (Best-performing format):
+.: https://drive.google.com/drive/folders/1G8lmYK4yPGuhP4GTVmIY4jo0AZvrUOAK?usp=sharing
+
+\u201cAI Animations\u201d
+- https://drive.google.com/drive/folders/1kHrw-vcIbjepMBYkDTZw8kR9oF_IhtP1?usp=sharing
+
+\ud83d\udccc All explainer videos are 100% customizable to your corporate design, colors, fonts, and ideas/preferences.
+
+Video production time: avg. 2 - 4 weeks
+Your time investment: avg. 4 - 6 hrs (minimal effort)
+
+Process (0% risk \u2014 no upfront payment required. You pay after approval of deliverables 1 + 2. Revisions are included until it\u2019s perfect! Otherwise, no payment is due.)
+
+Order confirmation \u2192 short video checklist \u2192 script & storyboard \u2192 approval (50% payment) \u2192 voice-over & animation \u2192 final approval (remaining 50%).
+
+Current limited-time B2B video offer
+(since we launched new AI formats in ${d.launchMonth}.)
+
+\u201cAI-Animations\u201d
+
+\u2022 max. 45 sec. = \u20ac1,850.00 (net) instead of \u20ac3,450.00
+\u2022 max. 70 sec. = \u20ac2,250.00 (net) instead of \u20ac3,850.00
+
+
+
+\u201cCustomized\u201d
+
+\u2022 max. 30 sec. \u201cCustomized\u201d = \u20ac1,600.00 (net) instead of \u20ac2,800.00
+
+\u2022 max. 45 sec. \u201cCustomized\u201d = \u20ac2,400.00 (net) instead of \u20ac3,800.00
+
+\u2022 max. 70 sec. \u201cCustomized\u201d = \u20ac3,400.00 (net) instead of \u20ac4,800.00
+
+
+All videos include: Script, Voice Over, Storyboard (illustrated scenes), Animation, SFX (Sound Effects), free revisions until it\u2019s perfect!
+
+\u2014
+Video Length Info
+My recommendation: For more complex B2B offerings, 30 - 70 sec. is usually ideal to convincingly present the problem, solution, and concrete customer benefit.
+
+If a shorter video length results during scriptwriting, we\u2019ll fairly adjust the price to the lower tier!
+\u2014
+
++ Exclusively for B2B video clients: you get the B2B Lead Guide for free (instead of \u20ac686). Here we show you how to:
+- create a \u201cno-brainer\u201d B2B offer!
+- use your B2B explainer video profitably!
+- optimize your website for maximum conversions!
+
+\u2014
+Since we take on every project at our own risk, we can only accept a limited number of new projects per month.
+
+Just let me know, and I\u2019ll send you our B2B video proposal, which you can accept or decline. If it\u2019s a fit, I\u2019ll send you our B2B video checklist.
+If you have any questions, feel free to reach out or we can chat personally :-)
+
+Animated Greetings!
 
 ${d.senderName?d.senderName.split(' ')[0]:''}`;
 }
@@ -731,7 +897,7 @@ function handleFiles(files){
 }
 
 async function extractFromScreenshot(imgData){
-  const result={firstName:'',lastName:'',email:'',company:'',website:''};
+  const result={firstName:'',lastName:'',email:'',company:'',website:'',accountId:'',lang:'de'};
   try{
     const {data:{text}} = await Tesseract.recognize(imgData,'deu+eng',{});
     const emailMatch=text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
@@ -762,6 +928,22 @@ async function extractFromScreenshot(imgData){
         }
       }
     }
+    const lowerText=text.toLowerCase();
+    const accountNames=['patricia','vinarose','jhon','leslie','zara','sengor'];
+    for(const name of accountNames){
+      const greetingMatch=lowerText.match(new RegExp('(hallo|hi|hey|hello|dear|liebe[r]?)\\s+'+name,'i'));
+      if(greetingMatch){
+        const acc=accounts.find(a=>a.name.toLowerCase().includes(name));
+        if(acc) result.accountId=acc.id;
+        break;
+      }
+    }
+    const enWords=['thank','thanks','hi ','hello','please','would','could','let me know','services','interested','looking forward','reach out','connect','networking'];
+    const deWords=['danke','hallo ','bitte','vielen dank','freue mich','vernetzen','gerne','interesse','angebot','dienstleistung'];
+    let enScore=0,deScore=0;
+    for(const w of enWords) if(lowerText.includes(w)) enScore++;
+    for(const w of deWords) if(lowerText.includes(w)) deScore++;
+    if(enScore>deScore&&enScore>=2) result.lang='en';
   }catch(e){console.log('OCR error:',e)}
   return result;
 }
@@ -787,12 +969,21 @@ function openScreenshotModal(imgData){
       <select class="form-input" id="scAccount">${accounts.map(a=>`<option value="${a.id}">${a.name} (${a.email})</option>`).join('')}</select>
       <div class="form-hint">Welche Mitarbeiterin hat den Screenshot geschickt?</div>
     </div>
-    <div class="form-group"><label class="form-label">Branche</label>
-      <select class="form-input" id="scCat">
-        <option value="it">IT / Software / Tech / AI / SaaS</option>
-        <option value="b2b">B2B General (Consulting, Dienstleistung)</option>
-        <option value="special">Spezialbranche (Energie, Medical, Insurance...)</option>
-      </select>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Branche</label>
+        <select class="form-input" id="scCat">
+          <option value="it">IT / Software / Tech / AI / SaaS</option>
+          <option value="b2b">B2B General (Consulting, Dienstleistung)</option>
+          <option value="special">Spezialbranche (Energie, Medical, Insurance...)</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Sprache</label>
+        <select class="form-input" id="scLang">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+        <div class="form-hint">Wird automatisch erkannt</div>
+      </div>
     </div>`;
   document.getElementById('modalFooter').innerHTML=`
     <button class="btn" onclick="closeModal()">Abbrechen</button>
@@ -808,6 +999,12 @@ function openScreenshotModal(imgData){
       if(d.email){document.getElementById('scEmail').value=d.email;found.push('E-Mail')}
       if(d.company){document.getElementById('scCompany').value=d.company;found.push('Firma')}
       if(d.website) document.getElementById('scWebsite').value=d.website;
+      if(d.accountId){document.getElementById('scAccount').value=d.accountId;found.push('Absender')}
+      if(d.lang==='en'){
+        const langSel=document.getElementById('scLang');
+        if(langSel) langSel.value='en';
+        found.push('Englisch');
+      }
       if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
         st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
     }else{
@@ -824,12 +1021,13 @@ function openScreenshotModal(imgData){
     const email=document.getElementById('scEmail').value.trim();
     const accId=document.getElementById('scAccount').value;
     const cat=document.getElementById('scCat').value;
+    const lang=document.getElementById('scLang').value;
     if(!first||!last||!email){showToast('Mindestens Name und E-Mail ausf\u00fcllen');return}
     const deadline=calcDeadline(todayISO());
     leads.unshift({
       firstName:first,lastName:last,
       company:company||'\u2014',companyShort:stripSuffix(company||'\u2014'),
-      website,email,accountId:accId,category:cat,
+      website,email,accountId:accId,category:cat,lang:lang,
       linkedinMessage:'',createdAt:todayISO(),
       deadline:deadline.toISOString().split('T')[0],
       emailSent:false,status:'new',followups:[],screenshot:imgData,
@@ -845,17 +1043,23 @@ window.openEmailPreview=function(idx){
   const lead=leads[idx];
   const acc=accounts.find(a=>a.id===lead.accountId);
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
   const data={
     firstName:lead.firstName,
     companyShort:lead.companyShort||stripSuffix(lead.company),
-    deadline:fmtDate(dl),
-    launchMonth:getLaunchMonth(),
+    deadline:isEN?fmtDateEN(dl):fmtDate(dl),
+    launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),
     senderName:acc?.name||'',
   };
   const isSpecial=lead.category==='special';
-  const emailText=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+  let emailText;
+  if(isEN){
+    emailText=lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data);
+  }else{
+    emailText=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+  }
   const emailHTML=renderEmailHTML(emailText);
-  const subject='LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
 
   const modal=document.getElementById('modal');
   document.getElementById('modalTitle').textContent='E-Mail-Vorschau';
@@ -928,8 +1132,9 @@ window.copyEmailText=function(idx){
     catch{
       const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
       const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
-      const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:fmtDate(dl),launchMonth:getLaunchMonth(),senderName:acc?.name||''};
-      const text=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
+      const isEN=lead.lang==='en';
+      const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+      const text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
       navigator.clipboard.writeText(text).then(()=>showToast('Als Text kopiert')).catch(()=>showToast('Kopieren fehlgeschlagen'));
     }
     sel.removeAllRanges();
@@ -939,9 +1144,10 @@ window.copyEmailText=function(idx){
 window.openMailto=function(idx){
   const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
-  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:fmtDate(dl),launchMonth:getLaunchMonth(),senderName:acc?.name||''};
-  const text=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
-  const subject='LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+  const text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
+  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const mailto='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
   window.open(mailto,'_blank');
   showToast('E-Mail-App wird geöffnet...');
@@ -1118,9 +1324,10 @@ window.directSend=async function(idx){
   const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
   if(!acc)return showToast('Kein Account zugewiesen');
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
-  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:fmtDate(dl),launchMonth:getLaunchMonth(),senderName:acc.name};
-  const tmpl=lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data);
-  const subject='LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc.name};
+  const tmpl=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
+  const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
 
   const el=document.getElementById('emailBodyContent');
   const html=el?el.innerHTML:'';
