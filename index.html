@@ -1044,7 +1044,10 @@ function openScreenshotModal(imgData){
       <div class="form-group"><label class="form-label">Nachname</label><input class="form-input" id="scLast"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Unternehmen</label><input class="form-input" id="scCompany"></div>
+      <div class="form-group"><label class="form-label">Unternehmen</label>
+        <div style="display:flex;gap:6px"><input class="form-input" id="scCompany" style="flex:1">
+        <button type="button" class="btn btn-sm" id="scResearch" style="white-space:nowrap">Recherchieren</button></div>
+      </div>
       <div class="form-group"><label class="form-label">Website</label><input class="form-input" id="scWebsite" placeholder="firma.de"></div>
     </div>
     <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="scEmail" type="email"><div class="form-hint">Muss manuell eingegeben werden</div></div>
@@ -1073,6 +1076,14 @@ function openScreenshotModal(imgData){
     <button class="btn btn-primary" id="scSubmit">Lead erstellen & E-Mail-Vorschau</button>`;
   modal.classList.add('open');
 
+  document.getElementById('scResearch').addEventListener('click',()=>{
+    const f=document.getElementById('scFirst').value.trim();
+    const l=document.getElementById('scLast').value.trim();
+    if(!f&&!l){showToast('Erst Name eingeben');return}
+    const q=encodeURIComponent((f+' '+l).trim()+' LinkedIn Unternehmen');
+    window.open('https://www.google.com/search?q='+q,'_blank');
+  });
+
   extractFromScreenshot(imgData).then(d=>{
     const st=document.getElementById('ocrStatus');
     if(d.firstName||d.email){
@@ -1090,11 +1101,6 @@ function openScreenshotModal(imgData){
       }
       if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
         st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
-      if(d.firstName&&d.lastName&&!d.company){
-        const q=encodeURIComponent(d.firstName+' '+d.lastName+' LinkedIn Unternehmen');
-        window.open('https://www.google.com/search?q='+q,'_blank');
-        if(st) st.textContent+=' | Google-Recherche ge\u00f6ffnet';
-      }
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
         st.textContent=typeof Tesseract==='undefined'?'OCR nicht verf\u00fcgbar — bitte manuell eingeben':'Konnte keine Daten erkennen — bitte manuell eingeben';}
