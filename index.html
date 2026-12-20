@@ -845,11 +845,11 @@ function renderNewLead(){
   document.getElementById('viewTitle').textContent='Neuer Lead';
   const c=document.getElementById('content');
   c.innerHTML=`
-    <div class="upload-zone" id="dropZone">
+    <label for="fileInput" class="upload-zone" id="dropZone" style="cursor:pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <div class="upload-title">Screenshot hochladen</div>
       <div class="upload-sub">Ziehe WhatsApp-Screenshots hierher oder klicke zum Ausw\u00e4hlen</div>
-    </div>
+    </label>
     <div class="section"><div class="section-head"><div class="section-title">Lead-Daten eingeben</div></div>
     <div style="padding:18px">
       <div class="form-row">
@@ -911,7 +911,6 @@ function renderNewLead(){
 
   const dropZone=document.getElementById('dropZone');
   const fileInput=document.getElementById('fileInput');
-  dropZone.addEventListener('click',()=>fileInput.click());
   dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over')});
   dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
   dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');handleFiles(e.dataTransfer.files)});
