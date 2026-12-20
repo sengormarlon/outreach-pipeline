@@ -148,6 +148,92 @@ app.post('/api/send', async (req, res) => {
   }
 });
 
+app.post('/api/research', async (req, res) => {
+  const { company, website, firstName, lastName } = req.body;
+  if (!company && !website && !firstName) {
+    return res.status(400).json({ error: 'company, website oder name nötig' });
+  }
+
+  const result = { category: 'b2b', companyName: company || '', website: website || '', description: '' };
+  const specialWords = ['energy','energie','solar','wind','strom','power','grid','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','audit','kanzlei','recht','legal','anwalt','notar'];
+  const itWords = ['software','tech','digital','cloud','data','cyber','app ','saas','ai ','artificial','code','developer','hosting','server','platform','automat','robot','iot',' ki ','intelligence','computing','machine learning','startup','analytics'];
+
+  let pageText = '';
+
+  // Step 1: Try to fetch website
+  let urlToFetch = website || (company ? company.toLowerCase().replace(/\s+/g, '') + '.de' : '');
+  if (urlToFetch && !urlToFetch.startsWith('http')) urlToFetch = 'https://' + urlToFetch;
+
+  if (urlToFetch) {
+    try {
+      const https = require('https');
+      const http = require('http');
+      const fetchPage = (url, redirects = 0) => new Promise((resolve, reject) => {
+        if (redirects > 3) return resolve('');
+        const mod = url.startsWith('https') ? https : http;
+        const req = mod.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (resp) => {
+          if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
+            let loc = resp.headers.location;
+            if (loc.startsWith('/')) loc = new URL(url).origin + loc;
+            return resolve(fetchPage(loc, redirects + 1));
+          }
+          let body = '';
+          resp.setEncoding('utf8');
+          resp.on('data', c => { body += c; if (body.length > 200000) resp.destroy(); });
+          resp.on('end', () => resolve(body));
+          resp.on('error', () => resolve(''));
+        });
+        req.on('error', () => resolve(''));
+        req.on('timeout', () => { req.destroy(); resolve(''); });
+      });
+
+      const html = await fetchPage(urlToFetch);
+      if (html) {
+        const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const metaDesc = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([\s\S]*?)["']/i);
+        const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+        const bodyText = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 5000);
+
+        pageText = [
+          titleMatch ? titleMatch[1] : '',
+          metaDesc ? metaDesc[1] : '',
+          h1Match ? h1Match[1] : '',
+          bodyText
+        ].join(' ').toLowerCase();
+
+        if (titleMatch) result.description = titleMatch[1].trim();
+        if (metaDesc) result.description = metaDesc[1].trim();
+        result.website = urlToFetch.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      }
+    } catch (e) {
+      console.log('Research fetch error:', e.message);
+    }
+  }
+
+  // Step 2: Analyze text
+  const allText = (pageText + ' ' + (company || '') + ' ' + (website || '')).toLowerCase();
+  let specialScore = 0, itScore = 0;
+  const matchedSpecial = [], matchedIt = [];
+  for (const w of specialWords) {
+    if (allText.includes(w)) { specialScore++; matchedSpecial.push(w); }
+  }
+  for (const w of itWords) {
+    if (allText.includes(w.trim())) { itScore++; matchedIt.push(w.trim()); }
+  }
+
+  if (specialScore > 0 && specialScore >= itScore) {
+    result.category = 'special';
+  } else if (itScore > 0) {
+    result.category = 'it';
+  }
+
+  result.matchedKeywords = result.category === 'special' ? matchedSpecial : result.category === 'it' ? matchedIt : [];
+  result.sourceAnalyzed = pageText.length > 0;
+
+  console.log(`Research: ${company || website} → ${result.category} (special:${specialScore} it:${itScore}) ${result.sourceAnalyzed ? '(website analyzed)' : '(keywords only)'}`);
+  res.json(result);
+});
+
 app.post('/api/test', async (req, res) => {
   const { email } = req.body;
   const creds = getCredentials(email);

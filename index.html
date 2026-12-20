@@ -1089,15 +1089,37 @@ function openScreenshotModal(imgData){
     <button class="btn btn-primary" id="scSubmit">Lead erstellen & E-Mail-Vorschau</button>`;
   modal.classList.add('open');
 
-  document.getElementById('scResearch').addEventListener('click',()=>{
+  document.getElementById('scResearch').addEventListener('click',async()=>{
+    const btn=document.getElementById('scResearch');
+    const company=document.getElementById('scCompany').value.trim();
+    const website=document.getElementById('scWebsite').value.trim();
     const f=document.getElementById('scFirst').value.trim();
     const l=document.getElementById('scLast').value.trim();
-    if(!f&&!l){showToast('Erst Name eingeben');return}
-    const q=encodeURIComponent((f+' '+l).trim()+' LinkedIn Unternehmen');
-    window.open('https://www.google.com/search?q='+q,'_blank');
+    if(!company&&!website&&!f){showToast('Erst Firma oder Name eingeben');return}
+    btn.textContent='Suche...';btn.disabled=true;
+    try{
+      const r=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,website,firstName:f,lastName:l})});
+      if(r.ok){
+        const data=await r.json();
+        if(data.category) document.getElementById('scCat').value=data.category;
+        if(data.companyName&&!company) document.getElementById('scCompany').value=data.companyName;
+        if(data.website&&!website) document.getElementById('scWebsite').value=data.website;
+        const kw=data.matchedKeywords?.length?(' ('+data.matchedKeywords.slice(0,3).join(', ')+')'):''
+        showToast('Branche: '+(data.category==='it'?'IT/Software':data.category==='special'?'Spezialbranche':'B2B General')+kw);
+      }
+    }catch(e){}
+    btn.textContent='Recherchieren';btn.disabled=false;
   });
 
-  extractFromScreenshot(imgData).then(d=>{
+  async function doResearch(company,website,firstName,lastName){
+    try{
+      const r=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,website,firstName,lastName})});
+      if(!r.ok) return null;
+      return await r.json();
+    }catch(e){return null}
+  }
+
+  extractFromScreenshot(imgData).then(async d=>{
     const st=document.getElementById('ocrStatus');
     if(d.firstName||d.email){
       const found=[];
@@ -1107,14 +1129,24 @@ function openScreenshotModal(imgData){
       if(d.company){document.getElementById('scCompany').value=d.company;found.push('Firma')}
       if(d.website) document.getElementById('scWebsite').value=d.website;
       if(d.accountId){document.getElementById('scAccount').value=d.accountId;found.push('Absender')}
-      if(d.category){document.getElementById('scCat').value=d.category;found.push('Branche')}
       if(d.lang==='en'){
         const langSel=document.getElementById('scLang');
         if(langSel) langSel.value='en';
         found.push('Englisch');
       }
       if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
-        st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';}
+        st.textContent='Erkannt: '+found.join(', ')+' — Firma wird recherchiert...';}
+      const research=await doResearch(d.company,d.website,d.firstName,d.lastName);
+      if(research){
+        if(research.category){document.getElementById('scCat').value=research.category;found.push('Branche')}
+        if(research.companyName&&!d.company){document.getElementById('scCompany').value=research.companyName}
+        if(research.website&&!d.website){document.getElementById('scWebsite').value=research.website}
+        const src=research.sourceAnalyzed?' (Website analysiert)':' (Keywords)';
+        if(st) st.textContent='Erkannt: '+found.join(', ')+src+' — bitte pr\u00fcfen';
+      }else{
+        if(d.category){document.getElementById('scCat').value=d.category;found.push('Branche')}
+        if(st) st.textContent='Erkannt: '+found.join(', ')+' — bitte pr\u00fcfen und erg\u00e4nzen';
+      }
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
         st.textContent=typeof Tesseract==='undefined'?'OCR nicht verf\u00fcgbar — bitte manuell eingeben':'Konnte keine Daten erkennen — bitte manuell eingeben';}
