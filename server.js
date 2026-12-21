@@ -157,8 +157,8 @@ app.post('/api/research', async (req, res) => {
   const result = { category: 'b2b', companyName: company || '', website: website || '', description: '' };
 
   // IT = builds/sells software, tech products, SaaS, AI tools, platforms
-  const itNameWords = ['software','saas','tech','cloud','cyber','hosting','devops','app','code'];
-  const itPageWords = ['software','saas','cloud','api','developer','sdk','github','deploy','app store','download','sign up','free trial','demo','pricing','integration','plugin','dashboard','analytics','machine learning','artificial intelligence','deep learning','neural','algorithm','kubernetes','docker','microservice','devops','repository','open source','source code'];
+  const itNameWords = ['software','saas','tech','cloud','cyber','hosting','devops','app','code','iot','automat'];
+  const itPageWords = ['software','saas','cloud','api','developer','sdk','github','deploy','app store','download','sign up','free trial','demo','pricing','integration','plugin','dashboard','analytics','machine learning','artificial intelligence','deep learning','neural','algorithm','kubernetes','docker','microservice','devops','repository','open source','source code','iot','internet of things','smart home','sensor','automation','connected','embedded'];
   // Special = industries that need MANUAL review (energy, medical, finance, insurance, legal, etc.)
   const specialWords = ['energy','energie','solar','wind','strom','power','grid','photovoltai','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','banking','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
   // B2B General = consulting, agency, marketing, training, services

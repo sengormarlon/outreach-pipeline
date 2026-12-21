@@ -969,7 +969,7 @@ function autoDetectCategory(company,website){
   const name=(company+' '+website).toLowerCase();
   const b2bNameWords=['consulting','consult','beratung','berater','agentur','agency','marketing','vertrieb','personal','recruiting','training','coaching','kommunikation','kreativ','creative','media','medien','event','messe','werbung','dienstleist'];
   const specialWords=['energy','energie','solar','wind','strom','power','grid','photovoltai','medical','medizin','health','pharma','klinik','hospital','biotech','medtech','pflege','insurance','versicherung','finanz','finance','banking','bank','immobili','real estate','bau','construction','logistik','transport','shipping','agrar','food','lebensmittel','chemie','chemical','automotive','fahrzeug','maschinenbau','werkstoff','stahl','metall','elektro','wasser','umwelt','recycl','steuer','tax','kanzlei','recht','legal','anwalt'];
-  const itNameWords=['software','saas','tech','cloud','cyber','hosting','devops','app','code'];
+  const itNameWords=['software','saas','tech','cloud','cyber','hosting','devops','app','code','iot','automat'];
   for(const w of b2bNameWords) if(name.includes(w)) return 'b2b';
   for(const w of specialWords) if(name.includes(w)) return 'special';
   for(const w of itNameWords) if(name.includes(w)) return 'it';
@@ -983,13 +983,41 @@ async function extractFromScreenshot(imgData){
     const ocrPromise=Tesseract.recognize(imgData,'deu+eng',{});
     const timeoutPromise=new Promise((_,rej)=>setTimeout(()=>rej(new Error('OCR timeout')),12000));
     const {data:{text}} = await Promise.race([ocrPromise,timeoutPromise]);
-    const emailMatch=text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
-    if(emailMatch){
+    const cleanText=text.replace(/\s+/g,' ');
+    const emailMatch=cleanText.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+    if(!emailMatch){
+      const lines=text.split('\n').map(l=>l.trim()).filter(l=>l);
+      for(let i=0;i<lines.length;i++){
+        if(lines[i].includes('@')&&i+1<lines.length){
+          const combined=(lines[i]+lines[i+1]).replace(/\s+/g,'');
+          const m=combined.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+          if(m){result.email=m[0];break}
+        }
+        const noSpace=lines[i].replace(/\s+/g,'');
+        const m2=noSpace.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+        if(m2){result.email=m2[0];break}
+      }
+    }else{
       result.email=emailMatch[0];
-      const domain=result.email.split('@')[1];
-      if(domain&&!['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de'].includes(domain.toLowerCase())){
+    }
+    if(!result.email){
+      const domainMatch=text.match(/(?:@|bei\s+|at\s+)([a-zA-Z0-9][\w\-]*(?:\.[a-zA-Z0-9][\w\-]*)*\.[a-zA-Z]{2,})/i);
+      if(domainMatch){
+        const d=domainMatch[1].toLowerCase();
+        if(!['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','linkedin.com'].includes(d)){
+          result.website=d;
+          const namePart=d.split('.').slice(0,-1).join('.');
+          result.company=namePart.split(/[-.]/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('-');
+        }
+      }
+    }
+    if(result.email){
+      const domain=result.email.split('@')[1]?.toLowerCase();
+      const freemail=['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','live.com','aol.com','mail.de','freenet.de','posteo.de'];
+      if(domain&&!freemail.includes(domain)){
         result.website=domain;
-        result.company=domain.split('.')[0].charAt(0).toUpperCase()+domain.split('.')[0].slice(1);
+        const namePart=domain.split('.').slice(0,-1).join('.');
+        result.company=namePart.split(/[-.]/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
       }
     }
     const lowerText=text.toLowerCase();
@@ -1152,31 +1180,38 @@ function openScreenshotModal(imgData){
         if(langSel) langSel.value='en';
         found.push('Englisch');
       }
-      if(st){st.style.background='#e3fafc';st.style.color='#0c8599';
-        st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 <strong>\ud83d\udd0d Firma wird recherchiert...</strong>';}
-      const researchStart=Date.now();
-      const research=await doResearch(d.company,d.website,d.firstName,d.lastName);
-      const researchMs=Date.now()-researchStart;
-      if(research){
-        if(research.category){document.getElementById('scCat').value=research.category}
-        if(research.companyName&&!d.company){document.getElementById('scCompany').value=research.companyName}
-        if(research.website&&!d.website){document.getElementById('scWebsite').value=research.website}
-        const kwInfo=research.matchedKeywords?.length?' ['+research.matchedKeywords.slice(0,3).join(', ')+']':'';
-        const timeInfo=' ('+(researchMs/1000).toFixed(1)+'s)';
-        if(research.category==='special'){
-          if(st){st.style.background='#fff3bf';st.style.color='#e67700';
-            st.innerHTML='\u26a0\ufe0f <strong>Spezialbranche</strong> erkannt'+kwInfo+timeInfo+' \u2014 bitte manuell pr\u00fcfen!'}
-        }else if(research.category==='it'){
-          if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
-            st.innerHTML='\u2705 <strong>IT/Software</strong> erkannt'+(research.sourceAnalyzed?' (Website analysiert)':'')+kwInfo+timeInfo}
+      if(d.company||d.website){
+        if(st){st.style.background='#e3fafc';st.style.color='#0c8599';
+          st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 <strong>\ud83d\udd0d '+((d.website||d.company)+' wird recherchiert...')+'</strong>';}
+        const researchStart=Date.now();
+        const research=await doResearch(d.company,d.website,d.firstName,d.lastName);
+        const researchMs=Date.now()-researchStart;
+        if(research){
+          if(research.category){document.getElementById('scCat').value=research.category}
+          if(research.companyName&&!d.company){document.getElementById('scCompany').value=research.companyName}
+          if(research.website&&!d.website){document.getElementById('scWebsite').value=research.website}
+          const kwInfo=research.matchedKeywords?.length?' ['+research.matchedKeywords.slice(0,3).join(', ')+']':'';
+          const timeInfo=' ('+(researchMs/1000).toFixed(1)+'s)';
+          const srcInfo=research.sourceAnalyzed?' \u2014 Website analysiert':' \u2014 nur Keywords';
+          if(research.category==='special'){
+            if(st){st.style.background='#fff3bf';st.style.color='#e67700';
+              st.innerHTML='\u26a0\ufe0f <strong>Spezialbranche</strong>'+kwInfo+timeInfo+srcInfo+' \u2014 bitte manuell pr\u00fcfen!'}
+          }else if(research.category==='it'){
+            if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
+              st.innerHTML='\u2705 <strong>IT/Software</strong>'+kwInfo+timeInfo+srcInfo}
+          }else{
+            if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
+              st.innerHTML='\u2705 <strong>B2B General</strong>'+kwInfo+timeInfo+srcInfo}
+          }
         }else{
-          if(st){st.style.background='#d3f9d8';st.style.color='#2b8a3e';
-            st.innerHTML='\u2705 <strong>B2B General</strong> erkannt'+(research.sourceAnalyzed?' (Website analysiert)':'')+kwInfo+timeInfo}
+          if(d.category){document.getElementById('scCat').value=d.category}
+          if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
+            st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 \u26a0\ufe0f Server nicht erreichbar';}
         }
       }else{
         if(d.category){document.getElementById('scCat').value=d.category}
-        if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
-          st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 \u26a0\ufe0f Server nicht erreichbar, Branche aus Keywords';}
+        if(st){st.style.background='var(--success-bg)';st.style.color='var(--success)';
+          st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 Bitte Firma/Website eingeben und <strong>Recherchieren</strong> klicken';}
       }
     }else{
       if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
