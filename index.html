@@ -500,7 +500,6 @@ Why a B2B Explainer Video?
 \u2022 More qualified inquiries (prospects know exactly what it\u2019s about)
 \u2022 Save time, stop repeating yourself (24/7 sales rep)!
 
-
 Video Samples (Best-performing format):
 (1st block: Icon-Based, 2nd: AI-Animations, 3rd: Screen Animations)
 
@@ -527,13 +526,10 @@ Current limited-time B2B video offer
 \u2022 max. 45 sec. = \u20ac1,850.00 (net) instead of \u20ac3,450.00
 \u2022 max. 70 sec. = \u20ac2,250.00 (net) instead of \u20ac3,850.00
 
-
 \u201cCustomized\u201d
-
 \u2022 max. 30 sec. \u201cCustomized\u201d = \u20ac1,600.00 (net) instead of \u20ac2,800.00
 \u2022 max. 45 sec. \u201cCustomized\u201d = \u20ac2,400.00 (net) instead of \u20ac3,800.00
 \u2022 max. 70 sec. \u201cCustomized\u201d = \u20ac3,400.00 (net) instead of \u20ac4,800.00
-
 
 All videos include: Script, Voice Over, Storyboard (illustrated scenes), Animation, SFX (Sound Effects), free revisions until it\u2019s perfect!
 
@@ -575,7 +571,6 @@ Why a B2B Explainer Video?
 \u2022 More qualified inquiries (prospects know exactly what it\u2019s about)
 \u2022 Save time, stop repeating yourself (24/7 sales rep)!
 
-
 Video Samples (Best-performing format):
 .: https://drive.google.com/drive/folders/1G8lmYK4yPGuhP4GTVmIY4jo0AZvrUOAK?usp=sharing
 
@@ -595,20 +590,13 @@ Current limited-time B2B video offer
 (since we launched new AI formats in ${d.launchMonth}.)
 
 \u201cAI-Animations\u201d
-
 \u2022 max. 45 sec. = \u20ac1,850.00 (net) instead of \u20ac3,450.00
 \u2022 max. 70 sec. = \u20ac2,250.00 (net) instead of \u20ac3,850.00
 
-
-
 \u201cCustomized\u201d
-
 \u2022 max. 30 sec. \u201cCustomized\u201d = \u20ac1,600.00 (net) instead of \u20ac2,800.00
-
 \u2022 max. 45 sec. \u201cCustomized\u201d = \u20ac2,400.00 (net) instead of \u20ac3,800.00
-
 \u2022 max. 70 sec. \u201cCustomized\u201d = \u20ac3,400.00 (net) instead of \u20ac4,800.00
-
 
 All videos include: Script, Voice Over, Storyboard (illustrated scenes), Animation, SFX (Sound Effects), free revisions until it\u2019s perfect!
 
@@ -664,14 +652,28 @@ function fmtInline(t){
   t = t.replace(/(https?:\/\/\S+)/g,'<a href="$1" target="_blank">$1</a>');
   t = t.replace(/(\d[\d.]+,\d{2}\s*\u20ac)\s*\(netto\)/g,'<strong>$1 (netto)</strong>');
   t = t.replace(/statt\s+(\d[\d.]+,\d{2}\s*\u20ac)/g,'<s>statt $1</s>');
-  if(t.startsWith('Warum ein B2B')) t='<strong>'+t+'</strong>';
-  if(t.startsWith('Videosamples')||t.startsWith('Videoproduktionszeit')||t.startsWith('Dein/euer Zeitaufwand')||t.startsWith('Ablauf ')||t.startsWith('Aktuell befristetes')||t.startsWith('Videolaufzeit')||t.startsWith('\u201eAI')||t.startsWith('\u201eCustomized\u201c'&&t.length<20)) t='<strong>'+t+'</strong>';
+  t = t.replace(/(\u20ac[\d,.]+)\s*\(net\)/g,'<strong>$1 (net)</strong>');
+  t = t.replace(/instead of\s+(\u20ac[\d,.]+)/g,'<s>instead of $1</s>');
+  if(t.startsWith('Warum ein B2B')||t.startsWith('Why a B2B')) t='<strong>'+t+'</strong>';
+  if(t.startsWith('Videosamples')||t.startsWith('Video Samples')||t.startsWith('Videoproduktionszeit')||t.startsWith('Video production')||t.startsWith('Dein/euer Zeitaufwand')||t.startsWith('Your time')||t.startsWith('Ablauf ')||t.startsWith('Process (')||t.startsWith('Aktuell befristetes')||t.startsWith('Current limited')||t.startsWith('Videolaufzeit')||t.startsWith('Video Length')||t.startsWith('\u201eAI')||t.startsWith('\u201cAI')||t.startsWith('Meine Empfehlung')||t.startsWith('My recommendation')||t.startsWith('Alle Videos')||t.startsWith('All videos')) t='<strong>'+t+'</strong>';
+  if((t.startsWith('\u201eCustomized')||t.startsWith('\u201cCustomized'))&&t.length<25) t='<strong>'+t+'</strong>';
+  if(t.startsWith('(1.')||t.startsWith('(1st')) t='<strong>'+t+'</strong>';
+  if(t.startsWith('(.: da wir')||t.startsWith('(since we')) t='<strong>'+t+'</strong>';
+  if(t.startsWith('Animierte Gr')||t.startsWith('Animated Greet')) t='<strong>'+t+'</strong>';
+  if(t.includes('IT/Software/Tech')&&!t.startsWith('<strong>')) t=t.replace('IT/Software/Tech','<strong>IT/Software/Tech</strong>');
   if(t.includes('0% Risiko')) t=t.replace('0% Risiko','<strong><u>0% Risiko</u></strong>');
+  if(t.includes('0% risk')) t=t.replace('0% risk','<strong><u>0% risk</u></strong>');
   if(t.includes('100%')) t=t.replace('100%','<strong><u>100%</u></strong>');
   if(t.includes('euer Corporate Design')) t=t.replace('euer Corporate Design','<u>euer Corporate Design</u>');
+  if(t.includes('your corporate design')) t=t.replace('your corporate design','<u>your corporate design</u>');
   if(t.includes('anpassbar.')) t=t.replace('anpassbar.','<u>anpassbar</u>.');
+  if(t.includes('customizable')) t=t.replace('customizable','<u>customizable</u>');
   if(t.includes('genau worum')) t=t.replace('genau','<u>genau</u>');
+  if(t.includes('exactly what')) t=t.replace('exactly','<u>exactly</u>');
   if(t.includes('B2B-Leadguide kostenfrei')) t=t.replace('B2B-Leadguide kostenfrei','<strong>B2B-Leadguide kostenfrei</strong>');
+  if(t.includes('B2B Lead Guide for free')) t=t.replace('B2B Lead Guide for free','<strong>B2B Lead Guide for free</strong>');
+  if(t.includes('Korrekturen sind inklusive')) t=t.replace('Korrekturen sind inklusive, bis es passt!','<strong>Korrekturen sind inklusive, bis es passt!</strong>');
+  if(t.includes('Revisions are included')) t=t.replace(/Revisions are included until it.s perfect!/,'<strong>$&</strong>');
   return t;
 }
 
@@ -1252,7 +1254,7 @@ function openScreenshotModal(imgData){
         }else{
           if(d.category){document.getElementById('scCat').value=d.category}
           if(st){st.style.background='var(--accent-light)';st.style.color='var(--accent)';
-            st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 \u26a0\ufe0f Server nicht erreichbar';}
+            st.innerHTML='Erkannt: '+found.join(', ')+' \u2014 \u26a0\ufe0f Recherche fehlgeschlagen \u2014 Kategorie manuell w\u00e4hlen';}
         }
       }else{
         if(d.category){document.getElementById('scCat').value=d.category}
@@ -1430,14 +1432,26 @@ function getEmailPlainText(idx,includeSig){
   return text;
 }
 
+function getEmailHTMLStandalone(idx){
+  const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
+  const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
+  const isEN=lead.lang==='en';
+  const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
+  const emailText=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
+  let html=renderEmailHTML(emailText);
+  html=html.replace(/<div class="divider"><\/div>/g,'<hr style="border:none;border-top:1px solid #999;margin:12px 0;">');
+  return '<html><head><style>body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#000;line-height:1.5;margin:0;padding:0}p{margin:0 0 10px 0}ul{margin:4px 0 10px 0;padding-left:20px}li{margin:2px 0}a{color:#1a73e8}</style></head><body>'+html+'</body></html>';
+}
+
 window.openMailto=async function(idx){
   const lead=leads[idx];
   const acc=accounts.find(a=>a.id===lead.accountId);
   const isEN=lead.lang==='en';
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const body=getEmailPlainText(idx,false);
+  const htmlBody=getEmailHTMLStandalone(idx);
   try{
-    const r=await fetch('/api/open-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:lead.email,subject,body,fromName:acc?.name||'',fromEmail:acc?.email||''})});
+    const r=await fetch('/api/open-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:lead.email,subject,body,htmlBody,fromName:acc?.name||'',fromEmail:acc?.email||''})});
     if(r.ok){
       showToast('Apple Mail ge\u00f6ffnet \u2014 Absender: '+(acc?.name||''));
       return;

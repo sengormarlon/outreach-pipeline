@@ -149,14 +149,19 @@ app.post('/api/send', async (req, res) => {
 });
 
 app.post('/api/open-mail', async (req, res) => {
-  const { to, subject, body, fromName, fromEmail } = req.body;
+  const { to, subject, body, htmlBody, fromName, fromEmail } = req.body;
   if (!to || !subject) return res.status(400).json({ error: 'to und subject nötig' });
   const { execFile } = require('child_process');
   const escAS = s => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '');
   const senderFirst = (fromName || '').split(' ')[0];
+  const useHTML = !!htmlBody;
+  const contentProp = useHTML
+    ? `set html content of newMsg to "${escAS(htmlBody.trim())}"`
+    : `-- plain text fallback`;
   const script = `
 tell application "Mail"
-  set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", content:"${escAS((body || '').trim())}", visible:true}
+  set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", ${useHTML ? '' : `content:"${escAS((body || '').trim())}",`} visible:true}
+  ${contentProp}
   tell newMsg
     make new to recipient at end of to recipients with properties {address:"${escAS(to)}"}
     ${fromEmail ? `set sender to "${escAS(fromName || '')} <${escAS(fromEmail)}>"` : ''}
