@@ -2,9 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Outreach Pipeline</title>
 <meta name="claude:search" content="LinkedIn outreach pipeline tool for B2B video sales. Upload screenshots, auto-categorize leads as IT/Software or B2B General, generate framework emails with smart deadline calculation (never weekends or Mondays), track follow-up sequences. German-language sales workflow dashboard for B2B-Erklaervideo.">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#3b5bdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Outreach">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -170,7 +176,29 @@ tr:hover td{background:var(--accent-light)}
 .fw-preview{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;font-size:13px;line-height:1.7;white-space:pre-wrap;max-height:400px;overflow-y:auto;font-family:'DM Mono',monospace}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:var(--bg);padding:12px 20px;border-radius:var(--radius);font-size:13px;font-weight:500;box-shadow:var(--shadow);transform:translateY(100px);opacity:0;transition:all 0.3s;z-index:200}
 .toast.show{transform:translateY(0);opacity:1}
-@media(max-width:768px){.app{grid-template-columns:1fr}.sidebar{display:none}.stats{grid-template-columns:repeat(2,1fr)}.form-row,.category-selector{grid-template-columns:1fr}}
+.btn-hamburger{display:none;align-items:center;justify-content:center;padding:7px;border:none;background:none;color:var(--text-secondary);border-radius:var(--radius-sm);cursor:pointer}
+.btn-hamburger:hover{background:var(--accent-light);color:var(--accent)}
+.btn-hamburger svg{width:22px;height:22px}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:999;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sidebar-overlay.open{display:block}
+@media(max-width:768px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-280px;top:0;width:270px;height:100%;z-index:1000;transition:left 0.25s ease;box-shadow:4px 0 20px rgba(0,0,0,0.15)}
+  .sidebar.open{left:0}
+  .btn-hamburger{display:flex}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .topbar{padding:10px 16px}
+  .topbar-title{font-size:15px}
+  .content{padding:16px}
+  .form-row,.category-selector{grid-template-columns:1fr}
+  .modal-overlay{align-items:flex-end}
+  .modal{width:100%;max-width:100%;max-height:92vh;border-radius:var(--radius) var(--radius) 0 0}
+  .upload-zone{padding:24px 16px}
+  .email-preview{font-size:13px}
+  .topbar-actions .btn span{display:none}
+  .lead-card{padding:12px}
+  .lead-actions{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -201,8 +229,10 @@ tr:hover td{background:var(--accent-light)}
       <div class="account-list" id="sidebarAccounts"></div>
     </div>
   </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
   <div class="main">
     <div class="topbar">
+      <button class="btn-hamburger" onclick="toggleSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <div class="topbar-title" id="viewTitle">Pipeline</div>
       <div class="topbar-actions">
         <button class="btn btn-primary" id="addLeadBtn">
@@ -1726,7 +1756,16 @@ window.deleteAccount=function(i){
 
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 
+function toggleSidebar(){
+  document.querySelector('.sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
 function switchView(view){
+  closeSidebar();
   currentView=view;
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
   ({pipeline:renderPipeline,new:renderNewLead,templates:renderTemplates,accounts:renderAccounts}[view]||renderPipeline)();
