@@ -1317,13 +1317,13 @@ window.copyEmailText=function(idx){
   }
 };
 
-function getEmailPlainText(idx){
+function getEmailPlainText(idx,includeSig){
   const lead=leads[idx];const acc=accounts.find(a=>a.id===lead.accountId);
   const dl=lead.deadline||calcDeadline(lead.createdAt).toISOString().split('T')[0];
   const isEN=lead.lang==='en';
   const data={firstName:lead.firstName,companyShort:lead.companyShort||stripSuffix(lead.company),deadline:isEN?fmtDateEN(dl):fmtDate(dl),launchMonth:isEN?getLaunchMonthEN():getLaunchMonth(),senderName:acc?.name||''};
   let text=isEN?(lead.category==='it'?getFrameworkIT_EN(data):getFrameworkB2B_EN(data)):(lead.category==='it'?getFrameworkIT(data):getFrameworkB2B(data));
-  if(acc){
+  if(includeSig&&acc){
     text+='\n\n---\n'+acc.name+'\n'+(acc.title||'').replace(/\n/g,'\n');
     if(acc.phone) text+='\n'+acc.phone;
     text+='\n'+acc.email;
@@ -1335,27 +1335,30 @@ function getEmailPlainText(idx){
 
 window.openMailto=function(idx){
   const lead=leads[idx];
+  const acc=accounts.find(a=>a.id===lead.accountId);
   const isEN=lead.lang==='en';
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
-  const body=getEmailPlainText(idx);
+  const body=getEmailPlainText(idx,false);
+  const fromEmail=acc?.email||'';
   const a=document.createElement('a');
-  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)+(fromEmail?'&from='+encodeURIComponent(fromEmail):'');
   a.style.display='none';
   document.body.appendChild(a);
   a.click();
   setTimeout(()=>a.remove(),100);
-  showToast('E-Mail-App ge\u00f6ffnet mit Empf\u00e4nger, Betreff und Text');
+  showToast('Apple Mail ge\u00f6ffnet \u2014 Absender: '+(acc?.name||'Standard'));
 };
 
 window.openWebmail=function(idx){
   const lead=leads[idx];
+  const acc=accounts.find(a=>a.id===lead.accountId);
   const isEN=lead.lang==='en';
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
-  const body=getEmailPlainText(idx);
+  const body=getEmailPlainText(idx,false);
   navigator.clipboard.writeText(body).catch(()=>{});
   const url='https://mail.ionos.de/appsuite/#!!&app=io.ox/mail&folder=default0/INBOX&to='+encodeURIComponent(lead.email)+'&subject='+encodeURIComponent(subject);
   window.open(url,'_blank');
-  showToast('IONOS Webmail ge\u00f6ffnet \u2014 Empf\u00e4nger & Betreff vorausgef\u00fcllt, Text in Zwischenablage (Cmd+V)');
+  showToast('IONOS Webmail ge\u00f6ffnet \u2014 Text in Zwischenablage (Cmd+V). Absender: '+(acc?.name||''));
 };
 
 window.confirmSend=function(idx){

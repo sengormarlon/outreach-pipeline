@@ -262,8 +262,15 @@ app.post('/api/research', async (req, res) => {
 
   result.matchedKeywords = matchedKeywords.slice(0, 5);
   result.sourceAnalyzed = pageText.length > 0;
+  if (pageTitle) result.pageTitle = pageTitle;
+  if (pageDesc) result.pageDescription = pageDesc;
+  result.fetchedUrl = urlToFetch || '';
 
-  console.log(`Research: ${company || website} → ${result.category} [${decided ? 'name' : pageText ? 'website' : 'default'}] keywords: ${matchedKeywords.join(', ') || 'none'}`);
+  const catLabel = result.category === 'it' ? 'IT/Software' : result.category === 'special' ? 'Spezialbranche' : 'B2B General';
+  const source = decided ? 'Firmenname' : pageText ? 'Website (' + (pageText.length) + ' Zeichen)' : 'Standard';
+  console.log(`Research: "${company || ''}" / ${website || urlToFetch || '?'} → ${catLabel} [${source}] Keywords: ${matchedKeywords.join(', ') || 'keine'}`);
+  if (pageTitle) console.log(`  Title: ${pageTitle}`);
+  if (pageDesc) console.log(`  Desc: ${pageDesc.substring(0, 120)}`);
   res.json(result);
 });
 
