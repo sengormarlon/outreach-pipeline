@@ -156,7 +156,7 @@ app.post('/api/open-mail', async (req, res) => {
   const senderFirst = (fromName || '').split(' ')[0];
   const script = `
 tell application "Mail"
-  set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", content:"${escAS(body || '')}", visible:true}
+  set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", content:"${escAS((body || '').trim())}", visible:true}
   tell newMsg
     make new to recipient at end of to recipients with properties {address:"${escAS(to)}"}
     ${fromEmail ? `set sender to "${escAS(fromName || '')} <${escAS(fromEmail)}>"` : ''}
@@ -230,7 +230,7 @@ app.post('/api/research', async (req, res) => {
       const fetchPage = (url, redirects = 0) => new Promise((resolve) => {
         if (redirects > 3) return resolve('');
         const mod = url.startsWith('https') ? https : http2;
-        const r = mod.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' } }, (resp) => {
+        const r = mod.get(url, { timeout: 5000, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' } }, (resp) => {
           if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
             let loc = resp.headers.location;
             if (loc.startsWith('/')) loc = new URL(url).origin + loc;
