@@ -1449,9 +1449,8 @@ window.openMailto=async function(idx){
   const isEN=lead.lang==='en';
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const body=getEmailPlainText(idx,false);
-  const htmlBody=getEmailHTMLStandalone(idx);
   try{
-    const r=await fetch('/api/open-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:lead.email,subject,body,htmlBody,fromName:acc?.name||'',fromEmail:acc?.email||''})});
+    const r=await fetch('/api/open-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:lead.email,subject,body,fromName:acc?.name||'',fromEmail:acc?.email||''})});
     if(r.ok){
       showToast('Apple Mail ge\u00f6ffnet \u2014 Absender: '+(acc?.name||''));
       return;
