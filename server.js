@@ -148,6 +148,29 @@ app.post('/api/send', async (req, res) => {
   }
 });
 
+app.post('/api/open-mail', async (req, res) => {
+  const { to, subject, body, fromName, fromEmail } = req.body;
+  if (!to || !subject) return res.status(400).json({ error: 'to und subject nötig' });
+  const { execFile } = require('child_process');
+  const escAS = s => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const script = `
+tell application "Mail"
+  set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", content:"${escAS(body || '')}", visible:true}
+  tell newMsg
+    make new to recipient at end of to recipients with properties {address:"${escAS(to)}"}
+    ${fromEmail ? `set sender to "${escAS(fromName || '')} <${escAS(fromEmail)}>"` : ''}
+  end tell
+  activate
+end tell`;
+  execFile('osascript', ['-e', script], { timeout: 5000 }, (err) => {
+    if (err) {
+      console.log('AppleScript error:', err.message);
+      return res.status(500).json({ error: err.message });
+    }
+    res.json({ ok: true });
+  });
+});
+
 app.post('/api/research', async (req, res) => {
   const { company, website, firstName, lastName } = req.body;
   if (!company && !website && !firstName) {

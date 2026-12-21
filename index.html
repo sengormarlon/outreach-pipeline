@@ -1368,20 +1368,23 @@ function getEmailPlainText(idx,includeSig){
   return text;
 }
 
-window.openMailto=function(idx){
+window.openMailto=async function(idx){
   const lead=leads[idx];
   const acc=accounts.find(a=>a.id===lead.accountId);
   const isEN=lead.lang==='en';
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const body=getEmailPlainText(idx,false);
-  const fromEmail=acc?.email||'';
+  try{
+    const r=await fetch('/api/open-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:lead.email,subject,body,fromName:acc?.name||'',fromEmail:acc?.email||''})});
+    if(r.ok){
+      showToast('Apple Mail ge\u00f6ffnet \u2014 Absender: '+(acc?.name||''));
+      return;
+    }
+  }catch(e){}
   const a=document.createElement('a');
-  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)+(fromEmail?'&from='+encodeURIComponent(fromEmail):'');
-  a.style.display='none';
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(()=>a.remove(),100);
-  showToast('Apple Mail ge\u00f6ffnet \u2014 Absender: '+(acc?.name||'Standard'));
+  a.href='mailto:'+encodeURIComponent(lead.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),100);
+  showToast('E-Mail-App ge\u00f6ffnet (Absender ggf. manuell w\u00e4hlen)');
 };
 
 window.openWebmail=function(idx){
