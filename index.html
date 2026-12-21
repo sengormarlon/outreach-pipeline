@@ -984,36 +984,65 @@ async function extractFromScreenshot(imgData){
     const timeoutPromise=new Promise((_,rej)=>setTimeout(()=>rej(new Error('OCR timeout')),12000));
     const {data:{text}} = await Promise.race([ocrPromise,timeoutPromise]);
     const cleanText=text.replace(/\s+/g,' ');
-    const emailMatch=cleanText.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
-    if(!emailMatch){
-      const lines=text.split('\n').map(l=>l.trim()).filter(l=>l);
-      for(let i=0;i<lines.length;i++){
-        if(lines[i].includes('@')&&i+1<lines.length){
-          const combined=(lines[i]+lines[i+1]).replace(/\s+/g,'');
-          const m=combined.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
-          if(m){result.email=m[0];break}
-        }
-        const noSpace=lines[i].replace(/\s+/g,'');
-        const m2=noSpace.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
-        if(m2){result.email=m2[0];break}
-      }
-    }else{
-      result.email=emailMatch[0];
-    }
+    const freemail=['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','live.com','aol.com','mail.de','freenet.de','posteo.de','linkedin.com','facebook.com','twitter.com','instagram.com','whatsapp.com','google.com'];
+    const emailRx=/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/;
+    // Strategy 1: clean text (spaces normalized)
+    const emailMatch=cleanText.match(emailRx);
+    if(emailMatch) result.email=emailMatch[0];
+    // Strategy 2: per-line space removal
     if(!result.email){
+      const ocrLines=text.split('\n').map(l=>l.trim()).filter(l=>l);
+      for(let i=0;i<ocrLines.length;i++){
+        const noSpace=ocrLines[i].replace(/\s+/g,'');
+        const m=noSpace.match(emailRx);
+        if(m){result.email=m[0];break}
+        // Combine with next line (email split across lines)
+        if(ocrLines[i].includes('@')&&i+1<ocrLines.length){
+          const combined=(ocrLines[i]+ocrLines[i+1]).replace(/\s+/g,'');
+          const m2=combined.match(emailRx);
+          if(m2){result.email=m2[0];break}
+        }
+      }
+    }
+    // Strategy 3: remove ALL spaces from entire text
+    if(!result.email){
+      const noSpaceAll=text.replace(/\s+/g,'');
+      const allFound=[...noSpaceAll.matchAll(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g)].map(m=>m[0]);
+      for(const em of allFound){
+        const d=em.split('@')[1]?.toLowerCase();
+        if(d&&!freemail.includes(d)){result.email=em;break}
+      }
+      if(!result.email&&allFound.length>0) result.email=allFound[0];
+    }
+    // Strategy 4: look for TLD patterns and reconstruct domain/email
+    if(!result.email){
+      const tlds=['com','de','io','net','org','solutions','cloud','tech','app','dev','systems','digital','online','software','info','co'];
+      const ocrLines=text.split('\n').map(l=>l.trim()).filter(l=>l);
+      for(const line of ocrLines){
+        const cleaned=line.replace(/\s+/g,'');
+        for(const tld of tlds){
+          if(cleaned.toLowerCase().endsWith('.'+tld)||cleaned.toLowerCase().includes('.'+tld+'/')||cleaned.toLowerCase().includes('.'+tld+' ')){
+            const m=cleaned.match(emailRx);
+            if(m){result.email=m[0];break}
+          }
+        }
+        if(result.email) break;
+      }
+    }
+    // Strategy 5: domain-only patterns (bei/at + domain, or @ + domain without user)
+    if(!result.email&&!result.website){
       const domainMatch=text.match(/(?:@|bei\s+|at\s+)([a-zA-Z0-9][\w\-]*(?:\.[a-zA-Z0-9][\w\-]*)*\.[a-zA-Z]{2,})/i);
       if(domainMatch){
         const d=domainMatch[1].toLowerCase();
-        if(!['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','linkedin.com'].includes(d)){
+        if(!freemail.includes(d)){
           result.website=d;
           const namePart=d.split('.').slice(0,-1).join('.');
-          result.company=namePart.split(/[-.]/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('-');
+          result.company=namePart.split(/[-.]/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
         }
       }
     }
     if(result.email){
       const domain=result.email.split('@')[1]?.toLowerCase();
-      const freemail=['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','live.com','aol.com','mail.de','freenet.de','posteo.de'];
       if(domain&&!freemail.includes(domain)){
         result.website=domain;
         const namePart=domain.split('.').slice(0,-1).join('.');
@@ -1022,22 +1051,51 @@ async function extractFromScreenshot(imgData){
     }
     const lowerText=text.toLowerCase();
     const accountFullNames=[
-      {first:'patricia',last:'petalio',id:'acc1'},{first:'vinarose',last:'medina',id:'acc2'},
-      {first:'jhon',id:'acc3'},{first:'leslie',last:'marie',id:'acc4'},
-      {first:'zara',last:'frias',id:'acc5'},{first:'sengor',last:'souaga',id:'acc6'}
+      {first:'patricia',last:'petalio',id:'acc1',aliases:['patri','pati']},
+      {first:'vinarose',last:'medina',id:'acc2',aliases:['vina']},
+      {first:'jhon',id:'acc3',aliases:[]},
+      {first:'leslie',last:'marie',id:'acc4',aliases:['les']},
+      {first:'zara',last:'frias',id:'acc5',aliases:[]},
+      {first:'sengor',last:'souaga',id:'acc6',aliases:[]}
     ];
+    // Step 1: Full first + last name
     for(const an of accountFullNames){
       if(an.last&&lowerText.includes(an.first)&&lowerText.includes(an.last)){result.accountId=an.id;break}
     }
+    // Step 2: Greeting + full first name
     if(!result.accountId){
       for(const an of accountFullNames){
         const greetingMatch=lowerText.match(new RegExp('(hallo|hi|hey|hello|dear|liebe[r]?)\\s+'+an.first,'i'));
         if(greetingMatch){result.accountId=an.id;break}
       }
     }
+    // Step 3: Full first name + space
     if(!result.accountId){
       for(const an of accountFullNames){
         if(lowerText.includes(an.first+' ')){result.accountId=an.id;break}
+      }
+    }
+    // Step 4: Closings (LG/VG/MfG) + alias or partial name
+    if(!result.accountId){
+      const closings=['lg ','vg ','mfg ','liebe grüße ','gruß ','gruss ','best ','regards ','cheers '];
+      for(const an of accountFullNames){
+        const names=[...an.aliases||[],an.first.substring(0,4)];
+        for(const closing of closings){
+          for(const nm of names){
+            if(nm.length>=3&&lowerText.includes(closing+nm)){result.accountId=an.id;break}
+          }
+          if(result.accountId) break;
+        }
+        if(result.accountId) break;
+      }
+    }
+    // Step 5: Alias anywhere in text (e.g. "Vina" for Vinarose)
+    if(!result.accountId){
+      for(const an of accountFullNames){
+        for(const alias of (an.aliases||[])){
+          if(alias.length>=4&&lowerText.includes(alias)){result.accountId=an.id;break}
+        }
+        if(result.accountId) break;
       }
     }
     const detectedAccFirst=result.accountId?accountFullNames.find(a=>a.id===result.accountId)?.first:'';
@@ -1224,6 +1282,22 @@ function openScreenshotModal(imgData){
       st.textContent='Texterkennung fehlgeschlagen — bitte manuell eingeben';}
   });
 
+  // Auto-fill company & website when email is entered manually
+  document.getElementById('scEmail').addEventListener('blur',function(){
+    const em=this.value.trim();
+    if(!em||!em.includes('@')) return;
+    const domain=em.split('@')[1]?.toLowerCase();
+    const freemail=['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','web.de','gmx.de','gmx.net','t-online.de','live.com','aol.com','mail.de','freenet.de','posteo.de'];
+    if(!domain||freemail.includes(domain)) return;
+    const ws=document.getElementById('scWebsite');
+    const co=document.getElementById('scCompany');
+    if(!ws.value.trim()||ws.value.trim()==='firma.de') ws.value=domain;
+    if(!co.value.trim()){
+      const namePart=domain.split('.').slice(0,-1).join('.');
+      co.value=namePart.split(/[-.]/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
+    }
+  });
+
   document.getElementById('scSubmit').addEventListener('click',()=>{
     const first=document.getElementById('scFirst').value.trim();
     const last=document.getElementById('scLast').value.trim();
@@ -1394,7 +1468,7 @@ window.openWebmail=function(idx){
   const subject=isEN?'LinkedIn Convo with '+lead.firstName+' '+lead.lastName:'LinkedIn Convo mit '+lead.firstName+' '+lead.lastName;
   const body=getEmailPlainText(idx,false);
   navigator.clipboard.writeText(body).catch(()=>{});
-  const url='https://mail.ionos.de/appsuite/#!!&app=io.ox/mail&folder=default0/INBOX&to='+encodeURIComponent(lead.email)+'&subject='+encodeURIComponent(subject);
+  const url='https://mail.ionos.de/appsuite/#!!&app=io.ox/mail/write&to='+encodeURIComponent(lead.email)+'&subject='+encodeURIComponent(subject);
   window.open(url,'_blank');
   showToast('IONOS Webmail ge\u00f6ffnet \u2014 Text in Zwischenablage (Cmd+V). Absender: '+(acc?.name||''));
 };

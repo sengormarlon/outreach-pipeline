@@ -152,7 +152,8 @@ app.post('/api/open-mail', async (req, res) => {
   const { to, subject, body, fromName, fromEmail } = req.body;
   if (!to || !subject) return res.status(400).json({ error: 'to und subject nötig' });
   const { execFile } = require('child_process');
-  const escAS = s => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const escAS = s => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '');
+  const senderFirst = (fromName || '').split(' ')[0];
   const script = `
 tell application "Mail"
   set newMsg to make new outgoing message with properties {subject:"${escAS(subject)}", content:"${escAS(body || '')}", visible:true}
@@ -160,6 +161,30 @@ tell application "Mail"
     make new to recipient at end of to recipients with properties {address:"${escAS(to)}"}
     ${fromEmail ? `set sender to "${escAS(fromName || '')} <${escAS(fromEmail)}>"` : ''}
   end tell
+  -- Auto-select signature for this sender account
+  try
+    set senderEmail to "${escAS(fromEmail || '')}"
+    set senderFirst to "${escAS(senderFirst)}"
+    set allSigs to every signature
+    -- Try matching signature by sender first name
+    repeat with sig in allSigs
+      set sigName to name of sig
+      if sigName contains senderFirst and length of senderFirst > 2 then
+        set message signature of newMsg to sig
+        exit repeat
+      end if
+    end repeat
+    -- If no match by name, try matching by sender email in signature content
+    if message signature of newMsg is missing value then
+      repeat with sig in allSigs
+        set sigContent to content of sig
+        if sigContent contains senderEmail then
+          set message signature of newMsg to sig
+          exit repeat
+        end if
+      end repeat
+    end if
+  end try
   activate
 end tell`;
   execFile('osascript', ['-e', script], { timeout: 5000 }, (err) => {
@@ -272,15 +297,19 @@ app.post('/api/research', async (req, res) => {
     for (const w of specialWords) { if (pageText.includes(w)) { specialScore++; if (specialMatched.length < 3) specialMatched.push(w); } }
     for (const w of b2bNameWords) { if (pageText.includes(w)) { b2bScore++; if (b2bMatched.length < 3) b2bMatched.push(w); } }
 
-    // IT needs strong signal (>=3 IT-specific words on the page like "api", "sdk", "deploy")
-    if (itScore >= 3 && itScore > specialScore && itScore > b2bScore) {
+    // IT wins if it has >= 2 keywords AND more than special
+    // Special only wins if it clearly dominates (more matches than IT, at least 2)
+    if (itScore >= 2 && itScore >= specialScore) {
       result.category = 'it'; matchedKeywords.push(...itMatched.map(w => w + ' (Website)'));
-    } else if (specialScore > 0 && specialScore >= b2bScore) {
+    } else if (itScore >= 1 && specialScore === 0) {
+      result.category = 'it'; matchedKeywords.push(...itMatched.map(w => w + ' (Website)'));
+    } else if (specialScore >= 2 && specialScore > itScore) {
+      result.category = 'special'; matchedKeywords.push(...specialMatched.map(w => w + ' (Website)'));
+    } else if (specialScore > 0 && itScore === 0 && b2bScore === 0) {
       result.category = 'special'; matchedKeywords.push(...specialMatched.map(w => w + ' (Website)'));
     } else if (b2bScore > 0) {
       result.category = 'b2b'; matchedKeywords.push(...b2bMatched.map(w => w + ' (Website)'));
     }
-    // else stays 'b2b' (default = B2B General)
   }
 
   result.matchedKeywords = matchedKeywords.slice(0, 5);
